@@ -4,11 +4,15 @@ import { postToHost, onHostMessage, showFatalError, type EditMessage } from "../
 import { readEditorText, readSelection, restoreSelection, revealSyntax } from "./selection";
 import { patch } from "./vdom";
 import { setupDetails } from "./details";
-import { resizeTable, type TableResizeAction } from "../actions/table";
+import { editTable, type TableEdit } from "../actions/table";
+import { delays } from "../delays";
 import type { EditorContext, EditorSelection } from "../actions/types";
 import type { createMarkdown } from "./markdown";
 
 type Markdown = Awaited<ReturnType<typeof createMarkdown>>;
+
+/** Start of a list item: indentation, "-" / "+" / "*" or "1." / "1)", spacing, task box. */
+const listItem = /^([ \t]*)(?:([-+*])|(\d{1,9})([.)]))([ \t]+)(\[[ xX]\][ \t]+)?/;
 
 export function createEditor(editor: HTMLElement, markdown: Markdown): EditorContext {
   const details = setupDetails(editor);
@@ -116,7 +120,7 @@ export function createEditor(editor: HTMLElement, markdown: Markdown): EditorCon
         postToHost(pendingEdit);
       }
       pendingEdit = undefined;
-    }, 100);
+    }, delays.editSend);
   }
 
   function localChange(source = readEditorText(editor), selection = readSelection(editor)): void {
@@ -166,19 +170,73 @@ export function createEditor(editor: HTMLElement, markdown: Markdown): EditorCon
     const nextLineBreak = currentSource.indexOf("\n", start);
     const lineEnd = nextLineBreak === -1 ? currentSource.length : nextLineBreak;
     const line = currentSource.slice(lineStart, lineEnd);
-    const quotePrefix = line.match(/^[ \t]{0,3}(?:>[ \t]?)+/)?.[0];
-    if (!quotePrefix) {
+    // A quote is not continued: the new line starts outside of it.
+    const quote = line.match(/^[ \t]{0,3}>/);
+    if (quote && start >= lineStart + quote[0].length) {
+      insertText("\n\n");
+      return;
+    }
+    const item = line.match(listItem);
+    // Not in a list item, or the caret is in front of its text: a plain new line.
+    if (!item || start < lineStart + item[0].length) {
       insertText("\n");
       return;
     }
-
-    if (start === end && !line.slice(quotePrefix.length).trim()) {
-      const replaceEnd = lineEnd < currentSource.length ? lineEnd + 1 : lineEnd;
-      replaceText(lineStart, replaceEnd, "\n", lineStart + 1);
+    // Enter in an empty item leaves the list: the marker goes.
+    if (start === end && !line.slice(item[0].length).trim()) {
+      autoItem = undefined;
+      const blank = blankLineAbove(lineStart);
+      replaceText(lineStart, lineEnd, blank, lineStart + blank.length);
       return;
     }
+    // The next item: same indentation and marker, the next number, an open task box.
+    const [, indent, bullet, number, delimiter, space, task] = item;
+    const marker = bullet ?? `${Number(number) + 1}${delimiter}`;
+    const prefix = `${indent}${marker}${space}${task ? "[ ] " : ""}`;
+    replaceText(start, end, `\n${prefix}`);
+    autoItem = { start: start + 1, prefix };
+  }
 
-    insertText(`\n${quotePrefix}`);
+  /** Item just made by Enter: removed again when the caret leaves it still empty. */
+  let autoItem: { start: number; prefix: string } | undefined;
+  function dropEmptyAutoItem(caret: number | undefined): void {
+    if (!autoItem) return;
+    const { start, prefix } = autoItem;
+    const lineEnd = currentSource.indexOf("\n", start);
+    const line = currentSource.slice(start, lineEnd === -1 ? currentSource.length : lineEnd);
+    // Still on that line, typing in it: keep watching.
+    if (caret !== undefined && caret >= start && caret <= start + line.length) return;
+    autoItem = undefined;
+    if (line !== prefix || currentSource[start - 1] !== "\n") return;
+    // Remove the line with its line break, the caret keeps its place in the text.
+    const removed = prefix.length + 1;
+    const next = currentSource.slice(0, start - 1) + currentSource.slice(start + prefix.length);
+    const moved = caret === undefined ? undefined : caret > start ? caret - removed : caret;
+    localChange(next, moved === undefined ? null : { anchor: moved, focus: moved });
+  }
+
+  /** Backspace right behind a list marker removes the whole marker: the line leaves the list. */
+  function deleteListMarker(inputType: string): boolean {
+    if (inputType !== "deleteContentBackward") return false;
+    const selection = readSelection(editor);
+    if (!selection || selection.anchor !== selection.focus) return false;
+    const lineStart = currentSource.lastIndexOf("\n", selection.focus - 1) + 1;
+    const item = currentSource.slice(lineStart, selection.focus).match(listItem);
+    if (!item || lineStart + item[0].length !== selection.focus) return false;
+    autoItem = undefined;
+    const blank = blankLineAbove(lineStart);
+    replaceText(lineStart, selection.focus, blank, lineStart + blank.length);
+    return true;
+  }
+
+  /**
+   * A line right under a list item or quote still belongs to it in Markdown ("lazy" line).
+   * "\n" when the line above isn't blank: that blank line really takes this line out.
+   */
+  function blankLineAbove(lineStart: number): string {
+    if (lineStart === 0) return "";
+    const above = currentSource.slice(currentSource.lastIndexOf("\n", lineStart - 2) + 1, lineStart - 1);
+    return above.trim() ? "\n" : "";
   }
 
   /**
@@ -313,9 +371,7 @@ export function createEditor(editor: HTMLElement, markdown: Markdown): EditorCon
     sendEdit(previousText, currentSource);
   });
   editor.addEventListener("table-resize", (event) => {
-    const detail = (event as CustomEvent<{
-      action: TableResizeAction;
-    }>).detail;
+    const detail = (event as CustomEvent<TableEdit>).detail;
     const target = event.target;
     if (
       !(target instanceof HTMLElement) ||
@@ -335,7 +391,7 @@ export function createEditor(editor: HTMLElement, markdown: Markdown): EditorCon
     try {
       localChange(
         currentSource.slice(0, start) +
-        resizeTable(currentSource.slice(start, end), detail.action) +
+        editTable(currentSource.slice(start, end), detail) +
         currentSource.slice(end),
         null,
       );
@@ -363,7 +419,7 @@ export function createEditor(editor: HTMLElement, markdown: Markdown): EditorCon
       event.preventDefault();
       insertParagraph();
     } else if (event.inputType.startsWith("delete")) {
-      if (deleteAdjacentImage(event.inputType)) {
+      if (deleteListMarker(event.inputType) || deleteAdjacentImage(event.inputType)) {
         event.preventDefault();
         return;
       }
@@ -411,6 +467,11 @@ export function createEditor(editor: HTMLElement, markdown: Markdown): EditorCon
   });
   function syncActiveLine(): void {
     if (tableCellEditing) return;
+    // Clicked or moved away from an item Enter just made, still empty: it goes again.
+    if (autoItem) {
+      const caret = document.activeElement === editor ? readSelection(editor)?.focus : undefined;
+      dropEmptyAutoItem(caret);
+    }
     const selection = readSelection(editor);
     const activeLine =
       document.activeElement === editor && selection

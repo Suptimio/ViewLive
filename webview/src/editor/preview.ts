@@ -1,5 +1,8 @@
 import syntaxStyle from "../paper/syntax.css?inline";
 import previewStyle from "./preview.css?inline";
+import type { ListSortMode } from "../actions/list";
+import type { TableAlign, TableEdit } from "../actions/table";
+import { delays } from "../delays";
 import { icons } from "../icons";
 import type { VNode } from "./vdom";
 
@@ -15,6 +18,28 @@ export type Preview =
   };
 
 const previews = new WeakMap<HTMLElement, string>();
+/** A word this long (a URL, a compound) may break in a table that has to fill the paper. */
+const longWord = /\S{20,}/;
+/** Table -> the observer fitting it into the paper width (replaced when the table re-renders). */
+const tableFits = new WeakMap<HTMLElement, ResizeObserver>();
+/** Table whose alignment button was just clicked -> its column (focused again after re-render). */
+const focusedAlign = new WeakMap<HTMLElement, number>();
+
+const alignLabels: Record<TableAlign, string> = { left: "⇤ left", center: "↔ center", right: "right ⇥" };
+const nextAlign: Record<TableAlign, TableAlign> = { left: "center", center: "right", right: "left" };
+/** Sort orders offered for a column, by what its cells hold. */
+const sortOrders = {
+  number: [
+    { mode: "numerical", label: "ascending 1 → 9" },
+    { mode: "numerical-reverse", label: "descending 9 → 1" },
+  ],
+  text: [
+    { mode: "alphabetical", label: "A → Z" },
+    { mode: "reverse", label: "Z → A" },
+  ],
+} as const;
+/** A number cell: "42", "-3.5", "1,25", "99 %", "€ 12" (Markdown emphasis ignored). */
+const numberCell = /^[-+]?[€$]?\s*[-+]?\d+(?:[.,]\d+)?\s*[%€$]?$/;
 
 function editSource(host: HTMLElement) {
   const editor = host.closest('[contenteditable="true"]');
@@ -258,7 +283,241 @@ export function patchPreview(
         }),
       );
     });
-    wrapper.append(table, addColumn, removeColumn, addRow, removeRow);
+    const headerCells = [...(table.rows[0]?.cells ?? [])];
+    const edit = (detail: TableEdit) =>
+      host.dispatchEvent(new CustomEvent("table-resize", { bubbles: true, composed: true, detail }));
+
+    // Above the table, one toggle per column: left -> center -> right. One bubble per band of
+    // columns (a table too wide for the paper continues below, see fitTable).
+    const alignBars: HTMLElement[] = [];
+    const alignBar = () => {
+      const bar = document.createElement("span");
+      bar.className = "table-align-bar";
+      wrapper.append(bar);
+      alignBars.push(bar);
+      return bar;
+    };
+    const firstAlignBar = alignBar();
+    const alignButtons = headerCells.map((_, column) => {
+      const align = preview.align[column] ?? "left";
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "table-align";
+      button.textContent = alignLabels[align];
+      button.title = "Column alignment (click to change)";
+      button.addEventListener("click", () => {
+        // The edit re-renders the table: the new button of this column takes the focus back.
+        focusedAlign.set(host, column);
+        edit({ action: "align", column, align: nextAlign[align] });
+      });
+      firstAlignBar.append(button);
+      return button;
+    });
+
+    // Left of the table: sort the rows by a column.
+    const sortBar = document.createElement("span");
+    sortBar.className = "table-sort-bar";
+    const sortToggle = document.createElement("button");
+    sortToggle.type = "button";
+    sortToggle.className = "table-sort-toggle";
+    sortToggle.title = "Sort rows";
+    sortToggle.setAttribute("aria-label", "Sort rows");
+    sortToggle.innerHTML = icons["sort-az"];
+    // One bubble with everything in view: "Sort by [column ▾] [order ▾] [Sort]". The orders
+    // offered follow the column's content (numbers: ascending/descending, text: A-Z/Z-A).
+    const sortMenu = document.createElement("span");
+    sortMenu.className = "table-sort-menu";
+    sortMenu.hidden = true;
+    const columnKind = (column: number) => {
+      const values = [...table.rows]
+        .slice(1)
+        .map((row) => (row.cells[column] ? plainText(row.cells[column]) : "").replace(/[\u200B*_`~]/g, "").trim())
+        .filter(Boolean);
+      return values.length && values.every((value) => numberCell.test(value)) ? "number" : "text";
+    };
+    /** A native <select> with a "▾" drawn next to it (CSS), so it reads as clickable. */
+    const dropdown = (label: string) => {
+      const frame = document.createElement("span");
+      frame.className = "table-sort-select";
+      const select = document.createElement("select");
+      select.setAttribute("aria-label", label);
+      frame.append(select);
+      return { frame, select };
+    };
+    const title = document.createElement("span");
+    title.className = "table-sort-title";
+    title.textContent = "Sort by";
+    const columnChoice = dropdown("Column");
+    columnChoice.select.append(
+      ...headerCells.map((cell, column) => new Option(plainText(cell).trim() || `column ${column + 1}`, String(column))),
+    );
+    const orderChoice = dropdown("Order");
+    const fillOrders = () => {
+      // Keep the direction (first = ascending, second = descending) when the column changes.
+      const direction = Math.max(0, orderChoice.select.selectedIndex);
+      const kind = columnKind(Number(columnChoice.select.value));
+      orderChoice.select.replaceChildren(...sortOrders[kind].map(({ mode, label }) => new Option(label, mode)));
+      orderChoice.select.selectedIndex = direction;
+    };
+    columnChoice.select.addEventListener("change", fillOrders);
+    const apply = document.createElement("button");
+    apply.type = "button";
+    apply.className = "table-sort-apply";
+    apply.textContent = "Sort";
+    const sortNow = () => {
+      const column = Number(columnChoice.select.value);
+      const mode = orderChoice.select.value as ListSortMode;
+      setSortMenu(false);
+      edit({ action: "sort", column, mode });
+    };
+    apply.addEventListener("click", sortNow);
+    sortMenu.append(title, columnChoice.frame, orderChoice.frame, apply);
+    const setSortMenu = (open: boolean) => {
+      sortMenu.hidden = !open;
+      if (open) {
+        fillOrders();
+        columnChoice.select.focus({ preventScroll: true });
+      }
+    };
+    sortMenu.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" && event.target instanceof HTMLSelectElement) {
+        sortNow();
+      } else if (event.key === "Escape") {
+        setSortMenu(false);
+        sortToggle.focus();
+      } else {
+        return;
+      }
+      event.preventDefault();
+    });
+    sortToggle.addEventListener("click", () => setSortMenu(sortMenu.hidden === true));
+    sortBar.append(sortToggle, sortMenu);
+
+    // The bars float in the gaps around the table (nothing moves); sized once laid out (also after
+    // an edit re-renders the table under the pointer) and again when the pointer comes.
+    // Not wider than the room left of the table: it must stay on the paper. The top bar is as
+    // high as the left one is wide.
+    const barSize = () => {
+      const paperLeft = host.closest(".paper")?.getBoundingClientRect().left ?? 0;
+      return Math.max(0, Math.min(28, wrapper.getBoundingClientRect().left - paperLeft - 6));
+    };
+    const layoutBars = () => {
+      const box = wrapper.getBoundingClientRect();
+      const height = Math.max(18, barSize());
+      // The 2px padding joins the left bar to the table (no gap).
+      sortBar.style.width = `${barSize() + 2}px`;
+      // Header cells side by side form a band: one bubble over each band, one segment per column.
+      const bands: number[][] = [];
+      let bandTop: number | undefined;
+      for (const [column, cell] of headerCells.entries()) {
+        const top = Math.round(cell.getBoundingClientRect().top);
+        if (top !== bandTop) bands.push([]);
+        bandTop = top;
+        bands.at(-1)?.push(column);
+      }
+      while (alignBars.length < bands.length) alignBar();
+      for (const bar of alignBars.splice(Math.max(1, bands.length))) bar.remove();
+      for (const [band, columns] of bands.entries()) {
+        const bar = alignBars[band];
+        const first = headerCells[columns[0]].getBoundingClientRect();
+        const last = headerCells[columns.at(-1) ?? 0].getBoundingClientRect();
+        bar.style.left = `${first.left - box.left}px`;
+        bar.style.width = `${last.right - first.left}px`;
+        bar.style.height = `${height}px`;
+        // The first above the table, the others in the gap left for them (fitTable).
+        bar.style.top = band === 0 ? `${-height}px` : `${first.top - box.top - height - 4}px`;
+        for (const column of columns) {
+          const cell = headerCells[column].getBoundingClientRect();
+          const button = alignButtons[column];
+          bar.append(button);
+          // Segments are placed inside the bubble's border: without it they sit 1px off the columns.
+          button.style.left = `${cell.left - first.left - bar.clientLeft}px`;
+          button.style.width = `${cell.width}px`;
+        }
+      }
+    };
+    // Never wider than the paper. Step by step, each only while it still doesn't fit:
+    // fill the paper's width (cells wrap their text, very long words like URLs may break) ->
+    // continue the table below with the columns that don't fit (bands, laid out by a CSS grid).
+    const fitTable = () => {
+      // The paper's width minus the wrapper's padding (8px on each side).
+      const available = output.clientWidth - 16;
+      const width = () => table.getBoundingClientRect().width;
+      const rows = [...table.rows];
+      wrapper.classList.remove("is-fill", "is-banded");
+      table.style.gridTemplateColumns = "";
+      for (const cell of table.querySelectorAll<HTMLElement>("th, td")) {
+        cell.style.gridArea = "";
+        cell.style.marginTop = "";
+      }
+      if (available > 0 && width() > available) {
+        wrapper.classList.add("is-fill");
+        for (const cell of table.querySelectorAll<HTMLElement>("th, td")) {
+          cell.classList.toggle("has-long-word", longWord.test(cell.textContent ?? ""));
+        }
+      }
+      if (available > 0 && width() > available) {
+        // Each column at its narrowest now. As many columns per band as fit: the bands share
+        // the grid's columns, so a grid column is as wide as its widest cell in any band.
+        const widths = headerCells.map((cell) => cell.getBoundingClientRect().width);
+        const gridWidth = (perBand: number) =>
+          Array.from({ length: perBand }, (_, column) =>
+            Math.max(...widths.filter((_, index) => index % perBand === column)),
+          ).reduce((sum, value) => sum + value, 0);
+        let perBand = widths.length;
+        while (perBand > 1 && gridWidth(perBand) > available) perBand--;
+        wrapper.classList.add("is-banded");
+        table.style.gridTemplateColumns = `repeat(${perBand}, auto)`;
+        // Room for the alignment bubble between the bands (layoutBars).
+        const gap = `${Math.max(18, barSize()) + 8}px`;
+        for (const [rowIndex, row] of rows.entries()) {
+          for (const [column, cell] of [...row.cells].entries()) {
+            const band = Math.floor(column / perBand);
+            cell.style.gridArea = `${band * rows.length + rowIndex + 1} / ${(column % perBand) + 1}`;
+            if (band > 0 && rowIndex === 0) cell.style.marginTop = gap;
+          }
+        }
+      }
+      layoutBars();
+    };
+    tableFits.get(host)?.disconnect();
+    const resize = new ResizeObserver(fitTable);
+    resize.observe(output);
+    tableFits.set(host, resize);
+    // Typing in a cell can widen the table.
+    table.addEventListener("input", fitTable);
+    requestAnimationFrame(() => {
+      fitTable();
+      const column = focusedAlign.get(host);
+      focusedAlign.delete(host);
+      if (column !== undefined) alignButtons[column]?.focus({ preventScroll: true });
+    });
+    // Leaving keeps both bars and the menu a moment ("is-lingering"), then all close together.
+    // A dropdown's list lies outside the table: while a menu field has the focus, nothing closes.
+    let closeTimer: number | undefined;
+    const closeAll = () => {
+      window.clearTimeout(closeTimer);
+      wrapper.classList.remove("is-lingering");
+      setSortMenu(false);
+    };
+    wrapper.addEventListener("pointerenter", () => {
+      window.clearTimeout(closeTimer);
+      wrapper.classList.remove("is-lingering");
+      layoutBars();
+    });
+    wrapper.addEventListener("pointerleave", () => {
+      window.clearTimeout(closeTimer);
+      wrapper.classList.add("is-lingering");
+      closeTimer = window.setTimeout(() => {
+        if (!sortMenu.matches(":focus-within")) closeAll();
+      }, delays.tableBarsClose);
+    });
+    sortMenu.addEventListener("focusout", (event) => {
+      if (event.relatedTarget instanceof Node && sortMenu.contains(event.relatedTarget)) return;
+      if (!wrapper.matches(":hover")) closeAll();
+    });
+
+    wrapper.append(table, addColumn, removeColumn, addRow, removeRow, sortBar);
     output.append(wrapper);
   }
   root.replaceChildren(style, source, decoration);

@@ -10,6 +10,7 @@ import { insertTableAction } from "./actions/table";
 import { createEditor } from "./editor/editor";
 import { setupInlineHtmlPen } from "./editor/html-pen";
 import { setupLineHint } from "./editor/line-hint";
+import { setupLinkCompletion } from "./editor/link-completion";
 import { setupLinks } from "./editor/links";
 import { setupExporter } from "./host/exporter";
 import { byId } from "./ui/dom";
@@ -57,6 +58,7 @@ try {
   const editor = createEditor(editorElement, await createMarkdown());
   setupToolMenu(editor, [insertTableAction, ...listActions]);
   setupLinks(editorElement);
+  setupLinkCompletion(editorElement, editor);
   setupLineHint(editorElement, byId("paper"));
   setupInlineHtmlPen(editorElement, byId("paper"));
 } catch (error) {

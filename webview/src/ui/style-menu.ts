@@ -1,4 +1,5 @@
 // The "Styles" panel: render profile choice, profile preview and the custom CSS workbench.
+import { delays } from "../delays";
 import type { Stylesheet } from "../host/host";
 import type { Preferences } from "../host/preferences";
 import { isRenderProfile, setRenderProfile, type RenderProfile } from "../paper/profiles";
@@ -239,7 +240,7 @@ export function setupStyleMenu(
       window.requestAnimationFrame(() => {
         if (!panel.hidden && panel.classList.contains("is-preview-open")) showPreview(profile);
       });
-    }, 100);
+    }, delays.stylePreviewOpen);
   }
 
   function closePreviewLater(): void {
@@ -254,7 +255,7 @@ export function setupStyleMenu(
         return;
       panel.classList.remove("is-preview-open");
       showPreview(activeProfile);
-    }, 250);
+    }, delays.stylePreviewClose);
   }
 
   function keepPreviewOpen(): void {

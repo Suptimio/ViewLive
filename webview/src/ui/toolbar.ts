@@ -1,5 +1,6 @@
 // Top bar: auto-hiding header with the theme switch, PDF export and the styles menu toggle.
 import { getTheme, isThemeMode, onThemeChange, setTheme, type ThemeMode } from "../paper/theme";
+import { delays } from "../delays";
 import { query } from "./dom";
 
 export type Toolbar = { expand(): void };
@@ -19,7 +20,7 @@ export function setupToolbar(hooks: { onThemeSelected(mode: ThemeMode): void }):
     window.clearTimeout(collapseTimer);
     collapseTimer = window.setTimeout(() => {
       if (!toolbar.matches(":hover, :focus-within")) toolbar.classList.add("is-collapsed");
-    }, 500);
+    }, delays.toolbarCollapse);
   }
 
   toolbar.addEventListener("mouseenter", expand);

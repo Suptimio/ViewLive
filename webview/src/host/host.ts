@@ -7,7 +7,8 @@ export type HostMessage =
   | { type: "document"; text: string; baseUri: string; version: number }
   | { type: "stylesheets"; stylesheets: Stylesheet[] }
   | { type: "preferences"; preferences: Preferences }
-  | { type: "markdown-file"; id: number; text?: string; baseUri?: string; error?: string };
+  | { type: "markdown-file"; id: number; text?: string; baseUri?: string; error?: string }
+  | { type: "files"; files: string[] };
 
 export type EditMessage = { type: "edit"; previousText: string; text: string };
 
@@ -19,7 +20,8 @@ export type ExtensionMessage =
   | { type: "export-error"; message: string }
   | { type: "preferences"; preferences: Preferences }
   | { type: "open-link"; href: string }
-  | { type: "read-markdown"; id: number; href: string };
+  | { type: "read-markdown"; id: number; href: string }
+  | { type: "list-files" };
 
 declare function acquireVsCodeApi(): {
   postMessage(message: ExtensionMessage): void;

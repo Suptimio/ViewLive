@@ -1,5 +1,6 @@
 // Links in the document: Ctrl/Cmd+click opens the target (via the extension), hovering a link to
 // another Markdown file shows a small rendered paper preview of that file.
+import { delays } from "../delays";
 import { cloneForExport } from "../host/exporter";
 import { onHostMessage, postToHost } from "../host/host";
 import { createMarkdown } from "./markdown";
@@ -7,8 +8,6 @@ import { patch } from "./vdom";
 
 /** Relative link to a Markdown file, optionally with #anchor or ?query. */
 const markdownLink = /^(?![a-z][a-z0-9+.-]*:)[^#?]*\.(?:md|markdown)(?:[#?].*)?$/i;
-const hoverDelay = 350;
-const hideDelay = 200;
 
 type LinkedFile = { text?: string; baseUri?: string; error?: string };
 
@@ -26,7 +25,7 @@ function linkAt(event: Event): HTMLElement | null {
 }
 
 /** GitHub's heading anchor: lower case, punctuation dropped, spaces as "-". */
-const slug = (text: string) =>
+export const slug = (text: string) =>
   text.trim().toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, "").replace(/\s/g, "-");
 
 /** Scrolls to the heading a "#anchor" link points to (repeated titles get "-1", "-2", like on GitHub). */
@@ -49,6 +48,23 @@ function scrollToHeading(editor: HTMLElement, anchor: string): void {
 }
 
 const attribute = (value: string) => value.replaceAll("&", "&amp;").replaceAll('"', "&quot;");
+
+// ----- reading linked files through the extension (hover preview, link completion) -----
+
+let nextRequest = 1;
+const pending = new Map<number, (file: LinkedFile) => void>();
+onHostMessage((message) => {
+  if (message.type !== "markdown-file") return;
+  pending.get(message.id)?.(message);
+  pending.delete(message.id);
+});
+
+export const readLinked = (href: string) =>
+  new Promise<LinkedFile>((resolve) => {
+    const id = nextRequest++;
+    pending.set(id, resolve);
+    postToHost({ type: "read-markdown", id, href });
+  });
 
 export function setupLinks(editor: HTMLElement): void {
   // ----- Ctrl/Cmd + click -----
@@ -91,22 +107,6 @@ export function setupLinks(editor: HTMLElement): void {
   editor.addEventListener("pointermove", linkMode);
   window.addEventListener("blur", () => editor.classList.remove("is-link-mode"));
 
-  // ----- reading linked files through the extension -----
-
-  let nextRequest = 1;
-  const pending = new Map<number, (file: LinkedFile) => void>();
-  onHostMessage((message) => {
-    if (message.type !== "markdown-file") return;
-    pending.get(message.id)?.(message);
-    pending.delete(message.id);
-  });
-  const readLinked = (href: string) =>
-    new Promise<LinkedFile>((resolve) => {
-      const id = nextRequest++;
-      pending.set(id, resolve);
-      postToHost({ type: "read-markdown", id, href });
-    });
-
   // ----- hover preview -----
 
   const popup = document.createElement("aside");
@@ -123,7 +123,9 @@ export function setupLinks(editor: HTMLElement): void {
   body.className = "link-preview-body";
   const frame = document.createElement("iframe");
   frame.title = "Preview of the linked Markdown file";
-  frame.setAttribute("sandbox", "");
+  // allow-same-origin: VS Code does not paint a fully sandboxed iframe (same as the CSS preview
+  // in index.html). Scripts stay blocked (no allow-scripts).
+  frame.setAttribute("sandbox", "allow-same-origin");
   const message = document.createElement("p");
   message.className = "link-preview-message";
   body.append(frame, message);
@@ -177,10 +179,17 @@ html, body { margin: 0; }
 
   function position(link: HTMLElement): void {
     const anchor = link.getClientRects()[0] ?? link.getBoundingClientRect();
+    popup.style.maxHeight = "";
     const width = popup.offsetWidth;
     const height = popup.offsetHeight;
-    let top = anchor.bottom + 8;
-    if (top + height > window.innerHeight - 8) top = Math.max(8, anchor.top - height - 8);
+    // Below the link, else above; when neither fits, on the roomier side, cut to fit. Never over
+    // the link itself, or Ctrl+click would hit the preview instead.
+    const below = window.innerHeight - anchor.bottom - 16;
+    const above = anchor.top - 16;
+    const placeBelow = height <= below || below >= above;
+    const room = Math.max(0, placeBelow ? below : above);
+    if (height > room) popup.style.maxHeight = `${room}px`;
+    const top = placeBelow ? anchor.bottom + 8 : anchor.top - 8 - Math.min(height, room);
     const left = Math.min(Math.max(8, anchor.left), window.innerWidth - width - 8);
     popup.style.top = `${top}px`;
     popup.style.left = `${left}px`;
@@ -216,20 +225,28 @@ html, body { margin: 0; }
 
   function hideLater(): void {
     window.clearTimeout(hideTimer);
-    hideTimer = window.setTimeout(hide, hideDelay);
+    hideTimer = window.setTimeout(hide, delays.linkPreviewHide);
   }
 
-  editor.addEventListener("pointerover", (event) => {
-    const link = linkAt(event);
-    if (!link || !markdownLink.test(link.dataset.href ?? "")) return;
+  // pointermove, not pointerover/out: moving onto a link inside a table cell happens within the
+  // table's shadow root, and the browser does not deliver those over/out events to the editor.
+  let hovered: HTMLElement | null = null;
+  editor.addEventListener("pointermove", (event) => {
+    const found = linkAt(event);
+    const link = found && markdownLink.test(found.dataset.href ?? "") ? found : null;
+    if (link === hovered) return;
+    hovered = link;
+    window.clearTimeout(showTimer);
+    if (!link) {
+      hideLater();
+      return;
+    }
     window.clearTimeout(hideTimer);
     if (link === current) return;
-    window.clearTimeout(showTimer);
-    showTimer = window.setTimeout(() => void show(link), hoverDelay);
+    showTimer = window.setTimeout(() => void show(link), delays.linkPreviewShow);
   });
-  editor.addEventListener("pointerout", (event) => {
-    const link = linkAt(event);
-    if (!link || (event.relatedTarget instanceof Node && link.contains(event.relatedTarget))) return;
+  editor.addEventListener("pointerleave", () => {
+    hovered = null;
     window.clearTimeout(showTimer);
     hideLater();
   });

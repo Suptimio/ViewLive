@@ -10,7 +10,8 @@ type WebviewMessage =
   | { type: "export-error"; message: string }
   | { type: "preferences"; preferences: Preferences }
   | { type: "open-link"; href: string }
-  | { type: "read-markdown"; id: number; href: string };
+  | { type: "read-markdown"; id: number; href: string }
+  | { type: "list-files" };
 
 type Stylesheet = { name: string; text: string };
 
@@ -127,6 +128,10 @@ class MarkdownEditorProvider implements vscode.CustomTextEditorProvider {
         }
         if (message.type === "read-markdown" && typeof message.href === "string") {
           void this.readLinkedMarkdown(state, message.id, message.href);
+          return;
+        }
+        if (message.type === "list-files") {
+          void this.listFiles(state);
           return;
         }
         if (message.type === "preferences") {
@@ -262,6 +267,20 @@ class MarkdownEditorProvider implements vscode.CustomTextEditorProvider {
     }
     const baseUri = `${state.panel.webview.asWebviewUri(vscode.Uri.joinPath(uri, "..")).toString()}/`;
     await reply({ text: normalizeLineEndings(text), baseUri });
+  }
+
+  /** Link completion: files below the resource root, relative to the document's folder. */
+  private async listFiles(state: EditorState): Promise<void> {
+    const uris = await vscode.workspace.findFiles(
+      new vscode.RelativePattern(state.resourceRoot, "**/*"),
+      "{**/node_modules/**,**/.git/**}",
+      5000,
+    );
+    const directory = path.dirname(state.document.uri.fsPath);
+    const files = uris
+      .filter((uri) => uri.toString() !== state.document.uri.toString())
+      .map((uri) => path.relative(directory, uri.fsPath).split(path.sep).join("/"));
+    await state.panel.webview.postMessage({ type: "files", files });
   }
 
   private async savePdfExport(state: EditorState, base64: string): Promise<void> {
@@ -404,7 +423,8 @@ export function activate(context: vscode.ExtensionContext): void {
   const provider = new MarkdownEditorProvider(context);
   context.subscriptions.push(
     vscode.window.registerCustomEditorProvider("viewlive.markdown", provider, {
-      webviewOptions: { retainContextWhenHidden: true },
+      // enableFindWidget: VS Code's own Ctrl+F search bar inside the editor.
+      webviewOptions: { retainContextWhenHidden: true, enableFindWidget: true },
       supportsMultipleEditorsPerDocument: true,
     }),
   );

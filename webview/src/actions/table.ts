@@ -1,8 +1,16 @@
-// Markdown table helpers: insert a new table and add/remove rows and columns.
+// Markdown table helpers: insert a new table, add/remove rows and columns, align and sort.
 import { icons } from "../icons";
+import { compareText, type ListSortMode } from "./list";
 import type { EditorAction } from "./types";
 
 export type TableResizeAction = "column" | "row" | "remove-column" | "remove-row";
+export type TableAlign = "left" | "center" | "right";
+
+/** What the table buttons (editor/preview.ts) ask the editor to do with the table source. */
+export type TableEdit =
+  | { action: TableResizeAction }
+  | { action: "align"; column: number; align: TableAlign }
+  | { action: "sort"; column: number; mode: ListSortMode };
 
 /** Splits a table row into trimmed cells, respecting escaped pipes (`\|`). */
 export function tableCells(line: string): string[] {
@@ -45,6 +53,35 @@ export function resizeTable(source: string, action: TableResizeAction): string {
     const columns = tableCells(lines[0] ?? "").length;
     // Zero-width spaces keep the new empty row a valid, clickable table row.
     lines.push(`| ${Array.from({ length: columns }, () => "​").join(" | ")} |`);
+  }
+  return `${lines.join("\n")}${trailingNewline ? "\n" : ""}`;
+}
+
+/** Returns the table source with a column aligned or the rows sorted, else resized. */
+export function editTable(source: string, edit: TableEdit): string {
+  if (edit.action !== "align" && edit.action !== "sort") return resizeTable(source, edit.action);
+  const trailingNewline = source.endsWith("\n");
+  const lines = source.split("\n");
+  if (trailingNewline) lines.pop();
+  if (lines.length < 2) return source;
+  if (edit.action === "align") {
+    // Only the delimiter row changes: ":---" left, ":---:" center, "---:" right.
+    const cells = tableCells(lines[1] ?? "");
+    const cell = cells[edit.column];
+    if (cell === undefined) return source;
+    const dashes = "-".repeat(Math.max(3, cell.replaceAll(":", "").length));
+    cells[edit.column] =
+      edit.align === "left" ? `:${dashes}` : edit.align === "center" ? `:${dashes}:` : `${dashes}:`;
+    lines[1] = `| ${cells.join(" | ")} |`;
+  } else {
+    // Whole lines move, so every row keeps its cells together. Stable: equal rows keep their order.
+    const { column, mode } = edit;
+    const rows = lines
+      .slice(2)
+      .map((line, index) => ({ line, index, key: tableCells(line)[column] ?? "" }))
+      .sort((a, b) => compareText(mode, a.key, b.key) || a.index - b.index)
+      .map(({ line }) => line);
+    lines.splice(2, rows.length, ...rows);
   }
   return `${lines.join("\n")}${trailingNewline ? "\n" : ""}`;
 }

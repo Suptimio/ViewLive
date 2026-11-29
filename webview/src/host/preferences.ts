@@ -1,5 +1,6 @@
 // Global style preferences (theme, profile, custom CSS), shared by every ViewLive tab.
 // The extension stores them in globalState, injects them into the page and relays changes.
+import { delays } from "../delays";
 import { getPanelState, onHostMessage, postToHost, setPanelState } from "./host";
 import type { RenderProfile } from "../paper/profiles";
 import type { ThemeMode } from "../paper/theme";
@@ -38,7 +39,7 @@ export function savePreferences(preferences: Preferences): void {
   pendingSave = window.setTimeout(() => {
     pendingSave = undefined;
     postToHost({ type: "preferences", preferences });
-  }, 300);
+  }, delays.preferencesSave);
 }
 
 /** Fires when another tab changed the preferences (relayed by the extension). */

@@ -123,6 +123,8 @@ img {
 	height: 20px;
 }
 table {
+	/* Never wider than the paper: cells wrap their text first (fitTable in preview.ts does the rest). */
+	max-width: 100%;
 	border-collapse: collapse;
 	font-size: inherit;
 }
@@ -131,6 +133,38 @@ table {
 	display: inline-block;
 	max-width: 100%;
 	padding: 8px;
+	/* The padding counts into max-width, so the +/- buttons in the corners stay on the paper. */
+	box-sizing: border-box;
+}
+/* Too wide for the paper (fitTable in preview.ts): the table fills the paper's width,
+   with narrower cells ... */
+.table-wrapper.is-fill {
+	display: block;
+}
+.table-wrapper.is-fill table {
+	width: 100%;
+}
+.table-wrapper.is-fill th,
+.table-wrapper.is-fill td {
+	min-width: 40px;
+}
+/* ... very long words (marked in preview.ts) may break ... */
+.table-wrapper.is-fill .has-long-word {
+	overflow-wrap: anywhere;
+}
+/* ... and the columns that still don't fit continue below (grid places set in preview.ts).
+   No border-collapse in a grid: each cell overlaps its neighbours' borders by 1px instead. */
+.table-wrapper.is-banded table {
+	display: grid;
+	padding: 1px 0 0 1px;
+	box-sizing: border-box;
+}
+.table-wrapper.is-banded tr {
+	display: contents;
+}
+.table-wrapper.is-banded th,
+.table-wrapper.is-banded td {
+	margin: -1px 0 0 -1px;
 }
 /*
  * Table look is driven by variables so render profiles (github.css, ...) can
@@ -203,6 +237,12 @@ th {
 	font: inherit;
 	line-height: 1;
 	cursor: pointer;
+	/* Shown with the hover bars (below), they close together. */
+	opacity: 0;
+}
+.table-wrapper:hover > :is(.table-add-column, .table-add-row, .table-remove-column, .table-remove-row),
+.table-wrapper.is-lingering > :is(.table-add-column, .table-add-row, .table-remove-column, .table-remove-row) {
+	opacity: 1;
 }
 .table-add-column {
 	top: 0;
@@ -219,4 +259,193 @@ th {
 .table-remove-row {
 	bottom: 0;
 	left: 0;
+}
+
+/*
+ * Hover bars around a table (preview.ts): column alignment above, sorting on the left.
+ * Absolutely placed in the gaps around the table, so nothing moves when they appear.
+ */
+:host([data-preview="table"]) .preview {
+	/* Paint containment would clip the bars outside the table. */
+	contain: layout style;
+}
+.table-align-bar,
+.table-sort-bar {
+	position: absolute;
+	z-index: 2;
+	/* Not visibility: an invisible bar must still take the hover, also right after an edit
+	   re-rendered it under the pointer. Its buttons only click while it is shown. */
+	opacity: 0;
+}
+.table-align-bar *,
+.table-sort-bar * {
+	pointer-events: none;
+}
+/* One state for both bars and the menu, so they always close together. */
+.table-wrapper:hover > .table-align-bar,
+.table-wrapper:hover > .table-sort-bar,
+.table-wrapper.is-lingering > .table-align-bar,
+.table-wrapper.is-lingering > .table-sort-bar {
+	opacity: 1;
+}
+.table-wrapper:hover > .table-align-bar *,
+.table-wrapper:hover > .table-sort-bar *,
+.table-wrapper.is-lingering > .table-align-bar *,
+.table-wrapper.is-lingering > .table-sort-bar * {
+	pointer-events: auto;
+}
+.table-align-bar {
+	/* Position, width and height set in preview.ts: over the columns, as high as the sort bar is wide. */
+	height: 22px;
+	overflow: hidden;
+	border: 1px solid var(--border);
+	border-radius: 999px;
+	box-sizing: border-box;
+	background: var(--surface);
+}
+.table-sort-toggle,
+.table-sort-menu button {
+	border: 1px solid var(--border);
+	background: var(--surface);
+	color: var(--muted);
+	font: inherit;
+	cursor: pointer;
+}
+.table-align-bar .table-align {
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	overflow: hidden;
+	padding: 0 6px;
+	border: 0;
+	background: transparent;
+	color: var(--muted);
+	font: inherit;
+	font-size: 12px;
+	cursor: pointer;
+	line-height: 1;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+/* Thin divider between the column segments. */
+.table-align-bar .table-align + .table-align {
+	border-left: 1px solid var(--border);
+}
+.table-align-bar .table-align:hover {
+	color: var(--foreground);
+}
+/* Stays marked after a click, while clicking through left -> center -> right. */
+.table-align-bar .table-align:focus {
+	background: color-mix(in srgb, var(--accent) 18%, transparent);
+	color: var(--foreground);
+	outline: none;
+}
+.table-sort-toggle:hover,
+.table-sort-menu button:hover {
+	border-color: var(--accent);
+	color: var(--foreground);
+}
+.table-sort-bar {
+	top: 8px;
+	right: 100%;
+	bottom: 8px;
+	padding-right: 2px;
+	box-sizing: border-box;
+}
+.table-sort-toggle {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 100%;
+	height: 100%;
+	padding: 4px 0;
+	box-sizing: border-box;
+	border-radius: 999px;
+}
+.table-sort-toggle svg {
+	flex: none;
+	width: 16px;
+	height: 16px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.6;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+.table-sort-toggle svg text {
+	fill: currentColor;
+	stroke: none;
+}
+/* One bubble, everything in view: "Sort by [column ▾] [order ▾] [Sort]" (preview.ts). */
+.table-sort-menu {
+	position: absolute;
+	top: 0;
+	left: calc(100% + 4px);
+	display: flex;
+	align-items: center;
+	gap: 2px;
+	padding: 2px 2px 2px 10px;
+	border: 1px solid var(--border);
+	border-radius: 999px;
+	background: var(--surface);
+	box-shadow: 0 6px 18px rgb(0 0 0 / 18%);
+	font-size: 12px;
+	line-height: 1;
+	white-space: nowrap;
+}
+.table-sort-menu[hidden] {
+	display: none;
+}
+.table-sort-title {
+	margin-right: 2px;
+	color: var(--muted);
+}
+.table-sort-select {
+	position: relative;
+	display: inline-flex;
+}
+/* The "▾" that marks a field as a dropdown. */
+.table-sort-select::after {
+	position: absolute;
+	top: 50%;
+	right: 8px;
+	color: var(--muted);
+	content: "▾";
+	pointer-events: none;
+	transform: translateY(-50%);
+}
+.table-sort-select select {
+	padding: 5px 22px 5px 8px;
+	border: 0;
+	border-radius: 999px;
+	appearance: none;
+	background: transparent;
+	color: var(--foreground);
+	font: inherit;
+	font-weight: 600;
+	cursor: pointer;
+}
+.table-sort-select option {
+	background: var(--surface);
+	color: var(--foreground);
+	font-weight: 400;
+}
+.table-sort-select select:hover,
+.table-sort-select select:focus {
+	background: color-mix(in srgb, var(--accent) 14%, transparent);
+	outline: none;
+}
+.table-sort-menu .table-sort-apply {
+	padding: 5px 12px;
+	border-color: transparent;
+	border-radius: 999px;
+	background: var(--accent);
+	color: var(--background);
+	font-weight: 600;
+}
+.table-sort-menu .table-sort-apply:hover,
+.table-sort-menu .table-sort-apply:focus {
+	border-color: var(--foreground);
+	color: var(--background);
+	outline: none;
 }

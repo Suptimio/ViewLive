@@ -2,7 +2,7 @@
 import { icons } from "../icons";
 import type { EditorAction, EditorContext } from "./types";
 
-export type ListSortMode = "alphabetical" | "reverse" | "numerical";
+export type ListSortMode = "alphabetical" | "reverse" | "numerical" | "numerical-reverse";
 
 const itemPattern = /^([ \t]*)([-+*]|\d{1,9}[.)])([ \t]+|$)(.*)$/;
 
@@ -84,16 +84,20 @@ function leadingNumber(text: string): number | undefined {
 
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
 
-function compare(mode: ListSortMode, a: ListItem, b: ListItem): number {
-  if (mode === "numerical") {
-    const left = leadingNumber(a.text);
-    const right = leadingNumber(b.text);
-    if (left !== undefined && right !== undefined && left !== right) return left - right;
+/** Order of two texts for a sort mode (also used to sort table rows, actions/table.ts). */
+export function compareText(mode: ListSortMode, a: string, b: string): number {
+  if (mode === "numerical" || mode === "numerical-reverse") {
+    const left = leadingNumber(a);
+    const right = leadingNumber(b);
+    if (left !== undefined && right !== undefined && left !== right) {
+      return mode === "numerical" ? left - right : right - left;
+    }
+    // Entries without a number go last, in both directions.
     if (left === undefined && right !== undefined) return 1;
     if (left !== undefined && right === undefined) return -1;
   }
-  const order = collator.compare(a.text.trim(), b.text.trim());
-  return mode === "reverse" ? -order : order;
+  const order = collator.compare(a.trim(), b.trim());
+  return mode === "reverse" || mode === "numerical-reverse" ? -order : order;
 }
 
 /** Sorts the list under the caret. Returns the replacement, or null when not inside a list. */
@@ -104,7 +108,7 @@ export function sortListAt(source: string, offset: number, mode: ListSortMode) {
   // Stable sort: equal items keep their order.
   const sorted = list.items
     .map((item, index) => ({ item, index }))
-    .sort((a, b) => compare(mode, a.item, b.item) || a.index - b.index)
+    .sort((a, b) => compareText(mode, a.item.text, b.item.text) || a.index - b.index)
     .map(({ item }) => item);
 
   // Ordered lists are renumbered from the first number, keeping "." or ")".
