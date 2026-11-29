@@ -397,7 +397,7 @@ class MarkdownEditorProvider implements vscode.CustomTextEditorProvider {
     const html = await readFile(this.context.asAbsolutePath("dist/webview/index.html"), "utf8");
     const nonce = getNonce();
     const baseUri = `${webview.asWebviewUri(root).toString()}/`;
-    const csp = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri ${webview.cspSource}; connect-src ${webview.cspSource}; img-src ${webview.cspSource} https: http: data:; style-src ${webview.cspSource} 'unsafe-inline'; script-src ${webview.cspSource} 'nonce-${nonce}' 'unsafe-eval' 'wasm-unsafe-eval';">`;
+    const csp = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri ${webview.cspSource}; connect-src ${webview.cspSource}; img-src ${webview.cspSource} https: http: data:; style-src ${webview.cspSource} 'unsafe-inline'; font-src ${webview.cspSource}; script-src ${webview.cspSource} 'nonce-${nonce}' 'unsafe-eval' 'wasm-unsafe-eval';">`;
     // Embedded as inert JSON so the webview can apply saved styles before the first paint.
     const preferences = JSON.stringify(this.getPreferences())
       .replaceAll("<", "\\u003c")

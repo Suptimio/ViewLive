@@ -68,6 +68,8 @@ webview bundle. Versions are from `pnpm-lock.yaml`.
 | `html2canvas` | 1.4.1 | MIT | [niklasvh/html2canvas](https://github.com/niklasvh/html2canvas) |
 | `iobuffer` | 5.4.0 | MIT | [image-js/iobuffer](https://github.com/image-js/iobuffer) |
 | `jspdf` | 3.0.4 | MIT | [parallax/jsPDF](https://github.com/parallax/jsPDF) |
+| `katex` (incl. its fonts) | 0.19.1 | MIT | [KaTeX/KaTeX](https://github.com/KaTeX/KaTeX) |
+| `prismjs` | 1.30.0 | MIT | [PrismJS/prism](https://github.com/PrismJS/prism) |
 | `performance-now` | 2.1.0 | MIT | [braveg1rl/performance-now](https://github.com/braveg1rl/performance-now) |
 | `pako` | 2.2.0 | MIT AND Zlib | [nodeca/pako](https://github.com/nodeca/pako) |
 | `raf` | 3.4.1 | MIT | [chrisdickinson/raf](https://github.com/chrisdickinson/raf) |
@@ -93,6 +95,7 @@ Copyright notices for the packages above:
 - `fflate`: Copyright (c) 2026 Arjun Barrett.
 - `html2canvas`: Copyright (c) 2012 Niklas von Hertzen.
 - `jspdf`: Copyright (c) 2010-2025 James Hall; Copyright (c) 2015-2025 yWorks GmbH.
+- `prismjs`: Copyright (c) 2012 Lea Verou.
 - `performance-now`: Copyright (c) 2013 Braveg1rl.
 - `raf`: Copyright (c) 2013 Chris Dickinson.
 - `regenerator-runtime`: Copyright (c) 2014-present Facebook, Inc.

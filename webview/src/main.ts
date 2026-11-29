@@ -7,6 +7,7 @@
 //   icons/    every UI icon as its own .svg file
 import { listActions } from "./actions/list";
 import { insertTableAction } from "./actions/table";
+import { setupCodeTools } from "./editor/code";
 import { createEditor } from "./editor/editor";
 import { setupInlineHtmlPen } from "./editor/html-pen";
 import { setupLineHint } from "./editor/line-hint";
@@ -61,6 +62,7 @@ try {
   setupLinkCompletion(editorElement, editor);
   setupLineHint(editorElement, byId("paper"));
   setupInlineHtmlPen(editorElement, byId("paper"));
+  setupCodeTools(editorElement, byId("paper"));
 } catch (error) {
   showFatalError(editorElement, error, "Could not start the Markdown editor.");
 }

@@ -4,11 +4,13 @@ import type { ListSortMode } from "../actions/list";
 import type { TableAlign, TableEdit } from "../actions/table";
 import { delays } from "../delays";
 import { icons } from "../icons";
+import { mathStyle, renderMath } from "./math";
 import type { VNode } from "./vdom";
 
 export type Preview =
   | { kind: "image"; src: string; alt: string }
   | { kind: "html"; source: string }
+  | { kind: "math"; tex: string; display: boolean }
   | {
     kind: "table";
     rows: VNode[];
@@ -113,7 +115,7 @@ export function patchPreview(
   }
   previews.set(host, key);
   const style = document.createElement("style");
-  style.textContent = syntaxStyle + previewStyle;
+  style.textContent = syntaxStyle + previewStyle + (preview.kind === "math" ? mathStyle : "");
   const source = document.createElement("span");
   source.className = "source";
   source.append(document.createElement("slot"));
@@ -138,6 +140,9 @@ export function patchPreview(
     decoration = document.createElement("span");
     decoration.className = "html-preview";
     decoration.append(output, edit);
+  } else if (preview.kind === "math") {
+    output.classList.toggle("math-display", preview.display);
+    renderMath(output, preview.tex, preview.display);
   } else if (preview.kind === "image") {
     const baseUri = document.documentElement.dataset.documentBase ?? document.baseURI;
     const base = new URL(baseUri);

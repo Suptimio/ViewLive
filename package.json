@@ -2,7 +2,7 @@
   "name": "viewlive",
   "displayName": "ViewLive",
   "license": "Zlib",
-  "description": "Live Markdown render and editor for VS Code",
+  "description": "Live Markdown render and editor for Visual Studio Code",
   "version": "0.0.1",
   "engines": {
     "vscode": "^1.145.0"
@@ -65,6 +65,7 @@
     "@types/vscode": "^1.145.0",
     "@types/mocha": "^10.0.10",
     "@types/node": "24.x",
+    "@types/prismjs": "^1.26.6",
     "typescript-eslint": "^8.61.1",
     "eslint": "^10.5.0",
     "esbuild": "^0.28.1",
@@ -77,6 +78,8 @@
   "dependencies": {
     "html2canvas": "^1.4.1",
     "jspdf": "^3.0.1",
+    "katex": "^0.19.1",
+    "prismjs": "^1.30.0",
     "web-tree-sitter": "0.27.1"
   },
   "overrides": {

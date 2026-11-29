@@ -56,6 +56,14 @@
   border-radius: 3px;
 }
 
+/* A box around the whole block; its hidden fence lines are the top and bottom spacing. */
+[data-syntax="fenced_code_block"] {
+  display: block;
+  margin: 0.6em 0;
+  padding: 0 16px;
+  border-radius: 6px;
+}
+
 [data-syntax="block_quote"] {
   display: block;
   margin: 0.6em 0;

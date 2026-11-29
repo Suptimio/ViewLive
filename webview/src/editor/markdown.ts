@@ -1,6 +1,8 @@
 import { Edit, Language, Parser, type Node, type Range, type Tree } from "web-tree-sitter";
 import runtimeUrl from "web-tree-sitter/web-tree-sitter.wasm?url";
+import { highlightCode } from "./code";
 import { footnoteKey, scanFootnotes } from "./footnotes";
+import { findMath } from "./math";
 import type { VNode } from "./vdom";
 
 const voidTags = new Set([
@@ -588,7 +590,12 @@ export async function createMarkdown() {
         return {
           type: node.type,
           children: attachDefinitionColons(
-            linkBareUrls(inline(node.startIndex, node.endIndex, node.namedChildren, source.length)),
+            linkBareUrls(
+              // Table cells (pipe_table_cell) keep "$...$" as text: they are edited inside the table.
+              node.type === "inline"
+                ? findMath(inline(node.startIndex, node.endIndex, node.namedChildren, source.length))
+                : inline(node.startIndex, node.endIndex, node.namedChildren, source.length),
+            ),
           ),
         };
       }
@@ -683,6 +690,17 @@ export async function createMarkdown() {
             children: children({ startIndex: node.startIndex, endIndex: node.endIndex, type: "inline_link" }, node.children),
           };
         }
+      }
+      // The parser's own math ignores the "$" rules ("10$ und 20$"): plain text, math.ts finds it.
+      if (node.type === "latex_block") return source.slice(node.startIndex, node.endIndex);
+      // Code of a fenced block: colored by its language ("```ts"), see code.ts.
+      if (node.type === "code_fence_content") {
+        const info = node.parent?.namedChildren.find((child) => child.type === "info_string");
+        const language = info?.text.trim().split(/\s+/)[0];
+        return {
+          type: node.type,
+          children: highlightCode(children(node, node.children), language),
+        };
       }
       if (!node.childCount) return source.slice(node.startIndex, node.endIndex);
       if (node.type === "inline_link") {

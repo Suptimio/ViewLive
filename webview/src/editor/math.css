@@ -1,0 +1,40 @@
+/*
+ * Math (math.ts). Loaded twice: into the document (the "$" markers in the text) and into each
+ * formula preview's shadow root (the ":host" rules). Each rule only matches in one of them.
+ */
+
+/* A formula being edited shows all its "$$", also those on other lines than the caret's. */
+[data-active][data-syntax="math"] > [data-syntax="marker"] {
+	font-size: inherit;
+	opacity: 1;
+	color: var(--marker);
+	font-weight: 400;
+	text-decoration: none;
+}
+
+/* The whole formula takes the click (preview.ts): it opens its source. */
+:host([data-preview="math"]) .preview {
+	pointer-events: auto;
+}
+
+/* "$$ ... $$": a line of its own, still shown under its source while edited.
+   Full-width inline-block, not block: a block inside the inline host adds empty lines around it. */
+.preview.math-display,
+:host([data-active]) .preview.math-display {
+	display: inline-block;
+	width: 100%;
+}
+
+/* The blank lines around it already make the gap: no extra KaTeX margin. */
+.math-display .katex-display {
+	margin: 0;
+}
+
+/* Not drawable: the text as written, line breaks kept. Only a dotted line hints at the reason,
+   which shows on hover. */
+.preview.math-invalid {
+	white-space: pre-wrap;
+	text-decoration: underline dotted var(--muted);
+	text-underline-offset: 3px;
+	cursor: help;
+}

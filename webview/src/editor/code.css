@@ -1,0 +1,113 @@
+/* Syntax colors for fenced code blocks (spans made by code.ts). */
+.paper[data-theme="light"] {
+  --code-comment: #6e7781;
+  --code-keyword: #c2185b;
+  --code-string: #2e7d32;
+  --code-number: #b35900;
+  --code-function: #1565c0;
+  --code-type: #00838f;
+}
+
+.paper[data-theme="dark"] {
+  --code-comment: #8b949e;
+  --code-keyword: #ff7ab2;
+  --code-string: #9fdf8f;
+  --code-number: #ffb86b;
+  --code-function: #79c0ff;
+  --code-type: #5ee6d8;
+}
+
+/* A slightly stronger box in every profile: a faint veil of the text color over its own background. */
+#editor [data-syntax="fenced_code_block"] {
+  box-shadow: inset 0 0 0 100vmax color-mix(in srgb, var(--foreground) 3%, transparent);
+}
+
+/* There the box is darker than the paper (VS Code's code block color): darken it further instead. */
+:root[data-profile="vscode"] .paper[data-theme="dark"] #editor [data-syntax="fenced_code_block"] {
+  box-shadow: inset 0 0 0 100vmax rgb(0 0 0 / 20%);
+}
+
+#editor [data-syntax="code_fence_content"] {
+  color: var(--foreground);
+}
+
+#editor :is([data-syntax="code-comment"], [data-syntax="code-prolog"], [data-syntax="code-doctype"]) {
+  color: var(--code-comment);
+  font-style: italic;
+}
+
+#editor :is([data-syntax="code-keyword"], [data-syntax="code-tag"]) {
+  color: var(--code-keyword);
+}
+
+#editor :is([data-syntax="code-string"], [data-syntax="code-char"], [data-syntax="code-regex"], [data-syntax="code-attr-value"]) {
+  color: var(--code-string);
+}
+
+#editor :is([data-syntax="code-number"], [data-syntax="code-boolean"], [data-syntax="code-constant"], [data-syntax="code-attr-name"]) {
+  color: var(--code-number);
+}
+
+#editor :is([data-syntax="code-function"], [data-syntax="code-property"]) {
+  color: var(--code-function);
+}
+
+#editor :is([data-syntax="code-class-name"], [data-syntax="code-builtin"]) {
+  color: var(--code-type);
+}
+
+#editor [data-syntax="code-operator"] {
+  color: var(--muted);
+}
+
+/* Language label and copy button on a hovered code block (setupCodeTools in code.ts). */
+.code-tools {
+  position: fixed;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 4px 6px 0 10px;
+  box-sizing: border-box;
+  pointer-events: none;
+}
+
+.code-tools[hidden],
+.code-language[hidden] {
+  display: none;
+}
+
+.code-language {
+  padding-top: 2px;
+  color: var(--muted);
+  font: 11px/1.4 ui-monospace, monospace;
+}
+
+.code-copy {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.code-copy:hover {
+  background: var(--border);
+  color: var(--foreground);
+}
+
+.code-copy svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

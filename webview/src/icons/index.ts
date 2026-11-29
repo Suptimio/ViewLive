@@ -1,5 +1,7 @@
 // All UI icons, one SVG file each (24x24, stroke = currentColor; drawn by our own CSS).
+import check from "./check.svg?raw";
 import close from "./close.svg?raw";
+import copy from "./copy.svg?raw";
 import edit from "./edit.svg?raw";
 import exportIcon from "./export.svg?raw";
 import imageMissing from "./image-missing.svg?raw";
@@ -14,7 +16,9 @@ import themeLight from "./theme-light.svg?raw";
 import tools from "./tools.svg?raw";
 
 export const icons = {
+  check,
   close,
+  copy,
   edit,
   export: exportIcon,
   "image-missing": imageMissing,
