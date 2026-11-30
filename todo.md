@@ -1,7 +1,3 @@
-- Implement Math signs
-
-- Summaries etc. fixing visually (clicking) no ugly html code
-
 - Summaries etc. fixing to be spread out before pdf print (export)
 
 - Paragraph fix ( foot notes and qol)
@@ -21,3 +17,5 @@
 - test
 
 - publish
+
+- wayland ( native linux -- possibly electron)
