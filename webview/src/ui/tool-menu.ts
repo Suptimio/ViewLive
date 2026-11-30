@@ -3,6 +3,7 @@
 import type { EditorAction, EditorContext } from "../actions/types";
 import { icons } from "../icons";
 
+/** Builds the menu from `actions`, grouped by `action.group` in the given order. */
 export function setupToolMenu(editor: EditorContext, actions: EditorAction[]): HTMLElement {
   const root = document.createElement("nav");
   root.className = "tool-menu";
@@ -69,6 +70,7 @@ export function setupToolMenu(editor: EditorContext, actions: EditorAction[]): H
     }
   }
 
+  /** Opens or closes the rail; opening refreshes which actions are enabled. */
   function setOpen(open: boolean): void {
     if (open) refresh();
     root.classList.toggle("is-open", open);

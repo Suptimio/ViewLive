@@ -1,3 +1,5 @@
+/* How each Markdown element looks, matched by the editor's data-syntax attributes (tree-sitter
+   node types, see editor/markdown.ts). Markers are hidden unless their line is being edited. */
 [data-syntax="atx_heading"],
 [data-syntax="setext_heading"] {
   font-weight: 650;

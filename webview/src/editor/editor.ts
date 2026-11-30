@@ -14,23 +14,38 @@ type Markdown = Awaited<ReturnType<typeof createMarkdown>>;
 /** Start of a list item: indentation, "-" / "+" / "*" or "1." / "1)", spacing, task box. */
 const listItem = /^([ \t]*)(?:([-+*])|(\d{1,9})([.)]))([ \t]+)(\[[ xX]\][ \t]+)?/;
 
+/**
+ * Turns `editor` into the Markdown editor and returns the API the tool actions use.
+ *
+ * The editor's text is exactly the Markdown source (markers are spans that CSS hides), so a text
+ * offset in the DOM is a source offset. The browser never edits the DOM itself: every input is
+ * turned into a change of the source, which is then re-rendered.
+ */
 export function createEditor(editor: HTMLElement, markdown: Markdown): EditorContext {
   const details = setupDetails(editor);
   let health: "ready" | "failed" = "ready";
   let pendingSend: number | undefined;
   let pendingEdit: EditMessage | undefined;
+  /** Texts sent to the host whose echo (a "document" message) has not come back yet. */
   const outgoingTexts: string[] = [];
   let currentSource = "";
   let documentVersion = 0;
+  /** Start offset of the line that shows its markers (the caret's line), -1 for none. */
   let renderedActiveLine = -1;
+  /** A table cell has the focus: the table keeps rendering, no line switches to its source. */
   let tableCellEditing = false;
 
+  /** Removes the placeholders before a re-render (see ensureCaretPlaceholder). */
   function removeCaretPlaceholders(): void {
     for (const placeholder of editor.querySelectorAll("[data-caret-placeholder]")) {
       placeholder.remove();
     }
   }
 
+  /**
+   * An empty line has no text node the caret could sit in. A zero-width span (not part of the
+   * source, see selection.ts) gives it one: at `offset`, or at the end after a final line break.
+   */
   function ensureCaretPlaceholder(source: string, offset?: number): void {
     const position = offset ?? (source.endsWith("\n") ? source.length : undefined);
     if (position === undefined) return;
@@ -89,6 +104,7 @@ export function createEditor(editor: HTMLElement, markdown: Markdown): EditorCon
     editor.append(placeholder);
   }
 
+  /** Renders `source` (default: the editor's current text) and puts the selection back. */
   function update(source = readEditorText(editor), selection = readSelection(editor)): void {
     removeCaretPlaceholders();
     const activeOffset = document.activeElement === editor ? selection?.focus : undefined;
@@ -109,6 +125,7 @@ export function createEditor(editor: HTMLElement, markdown: Markdown): EditorCon
     if (selection) restoreSelection(editor, selection);
   }
 
+  /** Debounced: edits within `delays.editSend` become one message, based on the first one's text. */
   function sendEdit(previousText: string, text: string): void {
     if (pendingEdit) pendingEdit.text = text;
     else pendingEdit = { type: "edit", previousText, text };
@@ -123,6 +140,7 @@ export function createEditor(editor: HTMLElement, markdown: Markdown): EditorCon
     }, delays.editSend);
   }
 
+  /** A change made here: render it and send it to the host. */
   function localChange(source = readEditorText(editor), selection = readSelection(editor)): void {
     if (editor.contentEditable !== "true") return;
     const previousText = currentSource;
@@ -131,11 +149,13 @@ export function createEditor(editor: HTMLElement, markdown: Markdown): EditorCon
     sendEdit(previousText, source);
   }
 
+  /** Shows a fatal error instead of the document; editing stops. */
   function fail(error: unknown): void {
     health = "failed";
     showFatalError(editor, error, "Markdown editor failed.");
   }
 
+  /** Replaces source[start, end) with `text` and puts the caret at `caret`. */
   function replaceText(start: number, end: number, text: string, caret = start + text.length): void {
     const source = currentSource;
     try {
@@ -148,6 +168,7 @@ export function createEditor(editor: HTMLElement, markdown: Markdown): EditorCon
     }
   }
 
+  /** Replaces the selection with `text` (typing, pasting, deleting with ""). */
   function insertText(text: string): void {
     if (editor.contentEditable !== "true") return;
     const selection = readSelection(editor);
@@ -157,6 +178,7 @@ export function createEditor(editor: HTMLElement, markdown: Markdown): EditorCon
     replaceText(start, end, text);
   }
 
+  /** Enter: continues a list item with the next marker, leaves quotes and empty list items. */
   function insertParagraph(): void {
     const selection = readSelection(editor);
     if (!selection) {
@@ -199,6 +221,7 @@ export function createEditor(editor: HTMLElement, markdown: Markdown): EditorCon
 
   /** Item just made by Enter: removed again when the caret leaves it still empty. */
   let autoItem: { start: number; prefix: string } | undefined;
+  /** Removes `autoItem` once the caret (at `caret`) has left it while it is still empty. */
   function dropEmptyAutoItem(caret: number | undefined): void {
     if (!autoItem) return;
     const { start, prefix } = autoItem;
@@ -266,6 +289,8 @@ export function createEditor(editor: HTMLElement, markdown: Markdown): EditorCon
   editor.contentEditable = "true";
   editor.setAttribute("aria-readonly", "false");
 
+  // The document from the host. An echo of an edit sent from here is skipped (typing may already
+  // be ahead of it); any other text (undo, another editor, the file on disk) replaces the content.
   onHostMessage((message) => {
     if (message.type === "document") {
       if (message.version < documentVersion) return;
@@ -298,6 +323,8 @@ export function createEditor(editor: HTMLElement, markdown: Markdown): EditorCon
       fail(error);
     }
   });
+  // Events from the table previews (preview.ts).
+  // A cell got the focus: the active line goes back to rendered, so its source can't show.
   editor.addEventListener("table-cell-focus", () => {
     tableCellEditing = true;
 
@@ -314,6 +341,8 @@ export function createEditor(editor: HTMLElement, markdown: Markdown): EditorCon
   editor.addEventListener("table-cell-blur", () => {
     tableCellEditing = false;
   });
+  // Typing in a cell replaces that cell's source range. The table is not re-rendered (the caret
+  // would leave the cell); instead the source ranges behind the cell are shifted.
   editor.addEventListener("table-cell-input", (event) => {
     const detail = (event as CustomEvent<{
       start: number;
@@ -370,6 +399,8 @@ export function createEditor(editor: HTMLElement, markdown: Markdown): EditorCon
     host.textContent = currentSource.slice(tableStart, updatedTableEnd);
     sendEdit(previousText, currentSource);
   });
+  // Table buttons (add/remove, align, sort): the table's source runs from its start through every
+  // following line that starts with "|".
   editor.addEventListener("table-resize", (event) => {
     const detail = (event as CustomEvent<TableEdit>).detail;
     const target = event.target;
@@ -406,6 +437,7 @@ export function createEditor(editor: HTMLElement, markdown: Markdown): EditorCon
       fail(error);
     }
   });
+  // Typing, Enter and deleting are done on the source (see createEditor); formatting is blocked.
   editor.addEventListener("beforeinput", (event: InputEvent) => {
     if (editor.contentEditable !== "true") {
       event.preventDefault();
@@ -440,6 +472,7 @@ export function createEditor(editor: HTMLElement, markdown: Markdown): EditorCon
       event.preventDefault();
     }
   });
+  // Only plain text is pasted: it becomes Markdown source as it is.
   editor.addEventListener("paste", (event: ClipboardEvent) => {
     event.preventDefault();
     insertText(event.clipboardData?.getData("text/plain").replaceAll("\r\n", "\n") ?? "");
@@ -459,12 +492,14 @@ export function createEditor(editor: HTMLElement, markdown: Markdown): EditorCon
     true,
   );
   editor.addEventListener("drop", (event) => event.preventDefault());
+  // Ctrl/Cmd+A selects the document only, not the toolbar and menus around it.
   editor.addEventListener("keydown", (event) => {
     if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "a") {
       event.preventDefault();
       window.getSelection()?.setBaseAndExtent(editor, 0, editor, editor.childNodes.length);
     }
   });
+  /** The caret's line shows its Markdown markers: re-renders when the caret moved to another line. */
   function syncActiveLine(): void {
     if (tableCellEditing) return;
     // Clicked or moved away from an item Enter just made, still empty: it goes again.
@@ -493,6 +528,7 @@ export function createEditor(editor: HTMLElement, markdown: Markdown): EditorCon
     if (selection) restoreSelection(editor, selection);
   }
 
+  // A "---" rule is drawn as a line: a click on it puts the caret into its text, at the clicked spot.
   editor.addEventListener("pointerdown", (event: PointerEvent) => {
     if (!(event.target instanceof Element)) return;
     const rule = event.target.closest<HTMLElement>('[data-syntax="thematic_break"]');
@@ -562,6 +598,7 @@ export function createEditor(editor: HTMLElement, markdown: Markdown): EditorCon
       return;
     }
     */
+    // Tab / Shift+Tab in a bullet list item indents / outdents it by two spaces.
     if (event.key !== "Tab") return;
     const selection = readSelection(editor);
     if (!selection || selection.anchor !== selection.focus) return;

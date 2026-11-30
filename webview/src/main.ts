@@ -28,6 +28,7 @@ import "./ui/ui.css";
 renderIcons();
 const saved = readSavedPreferences();
 
+// Theme and style choices are always saved together.
 const savePreferencesNow = () => savePreferences({ theme: getTheme(), ...styleMenu.preferences() });
 
 const toolbar = setupToolbar({ onThemeSelected: savePreferencesNow });

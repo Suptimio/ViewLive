@@ -1,7 +1,11 @@
+// Extension side of ViewLive: opens .md files in the ViewLive webview (webview/), keeps the
+// TextDocument and the webview in sync and answers the webview's requests (links, file lists,
+// PDF saving, preferences, custom stylesheets).
 import * as path from "node:path";
 import { readFile } from "node:fs/promises";
 import * as vscode from "vscode";
 
+/** Messages from the webview (mirrors `ExtensionMessage` in webview/src/host/host.ts). */
 type WebviewMessage =
   | { type: "ready" }
   | { type: "error"; message: string }
@@ -13,6 +17,7 @@ type WebviewMessage =
   | { type: "read-markdown"; id: number; href: string }
   | { type: "list-files" };
 
+/** A file of `viewlive.customStylesheets`, sent to the webview as text. */
 type Stylesheet = { name: string; text: string };
 
 /** Style choices shared by every ViewLive editor and kept across sessions. */
@@ -24,9 +29,12 @@ type Preferences = {
   cssDraft?: string;
 };
 
+/** globalState key of the preferences. */
 const preferencesKey = "viewlive.preferences";
+/** Longer CSS (applied or draft) is not stored. */
 const maxStoredCss = 512 * 1024;
 
+/** Keeps only known fields with valid values: preferences come from the webview and from storage. */
 function sanitizePreferences(value: unknown): Preferences {
   if (typeof value !== "object" || value === null) {
     return {};
@@ -56,26 +64,36 @@ function sanitizePreferences(value: unknown): Preferences {
   return preferences;
 }
 
+/** One open ViewLive editor panel (a document may be open in several). */
 type EditorState = {
   panel: vscode.WebviewPanel;
   document: vscode.TextDocument;
+  /** Webview URI of the document's folder: relative images in the document resolve against it. */
   documentBaseUri: string;
   /** Workspace folder (or the document's folder): links may read files below it. */
   resourceRoot: vscode.Uri;
+  /** The webview has sent "ready"; messages sent before that would be lost. */
   ready: boolean;
+  /** Edits from the webview, applied one after another in arrival order. */
   editQueue: Promise<void>;
 };
 
+/** The webview only works with "\n"; VS Code converts edits back to the file's own line endings. */
 export function normalizeLineEndings(text: string): string {
   return text.replace(/\r\n?/g, "\n");
 }
 
+/**
+ * A custom *text* editor: the TextDocument stays the single source of truth, so saving, undo,
+ * dirty state and external changes are handled by VS Code. The webview only shows and edits it.
+ */
 class MarkdownEditorProvider implements vscode.CustomTextEditorProvider {
   private readonly editors = new Set<EditorState>();
   private readonly reportedStylesheetErrors = new Set<string>();
 
   constructor(private readonly context: vscode.ExtensionContext) {}
 
+  /** Sets up one editor panel: webview page, message handling and document sync. */
   async resolveCustomTextEditor(
     document: vscode.TextDocument,
     panel: vscode.WebviewPanel,
@@ -157,6 +175,7 @@ class MarkdownEditorProvider implements vscode.CustomTextEditorProvider {
         ) {
           return;
         }
+        // A failed edit sends the current text, so the webview shows what the file really holds.
         state.editQueue = state.editQueue
           .then(() => this.applyEdit(state, message))
           .catch(async (error: unknown) => {
@@ -170,6 +189,8 @@ class MarkdownEditorProvider implements vscode.CustomTextEditorProvider {
       this.context.subscriptions,
     );
 
+    // Every change (own edits, undo, another editor, the file changed on disk) goes to the
+    // webview; it recognizes the echoes of its own edits and skips them.
     const documentChanges = vscode.workspace.onDidChangeTextDocument((event) => {
       if (event.document.uri.toString() === document.uri.toString()) {
         void this.sendDocument(state);
@@ -178,10 +199,12 @@ class MarkdownEditorProvider implements vscode.CustomTextEditorProvider {
     panel.onDidDispose(() => documentChanges.dispose(), null, this.context.subscriptions);
   }
 
+  /** The saved preferences, sanitized. */
   private getPreferences(): Preferences {
     return sanitizePreferences(this.context.globalState.get(preferencesKey));
   }
 
+  /** Stores the preferences sent by one editor and passes them on to the others. */
   private async savePreferences(source: EditorState, value: unknown): Promise<void> {
     const preferences = sanitizePreferences(value);
     await this.context.globalState.update(preferencesKey, preferences);
@@ -193,6 +216,7 @@ class MarkdownEditorProvider implements vscode.CustomTextEditorProvider {
     );
   }
 
+  /** Re-sends the custom stylesheets to every open editor (settings or CSS files changed). */
   async refreshStylesheets(): Promise<void> {
     await Promise.all([...this.editors].map((state) => this.sendStylesheets(state)));
   }
@@ -243,6 +267,7 @@ class MarkdownEditorProvider implements vscode.CustomTextEditorProvider {
 
   /** Hover preview of a linked Markdown file. Only files below the resource root are read. */
   private async readLinkedMarkdown(state: EditorState, id: unknown, href: string): Promise<void> {
+    // The answer carries the request's id (links.ts matches them up).
     const reply = (data: { text?: string; baseUri?: string; error?: string }) =>
       state.panel.webview.postMessage({ type: "markdown-file", id, ...data });
     const uri = /^[a-z][a-z0-9+.-]*:/i.test(href) ? undefined : this.resolveLink(state, href);
@@ -283,6 +308,7 @@ class MarkdownEditorProvider implements vscode.CustomTextEditorProvider {
     await state.panel.webview.postMessage({ type: "files", files });
   }
 
+  /** Asks where to save the PDF the webview generated (base64) and writes it there. */
   private async savePdfExport(state: EditorState, base64: string): Promise<void> {
     if (typeof base64 !== "string" || !base64.trim()) {
       throw new Error("The generated PDF is empty.");
@@ -309,6 +335,10 @@ class MarkdownEditorProvider implements vscode.CustomTextEditorProvider {
     void vscode.window.showInformationMessage(`PDF saved to ${exportUri.fsPath}.`);
   }
 
+  /**
+   * Replaces the document with the webview's text, but only if the document is still the text the
+   * webview edited (`previousText`). Otherwise it changed meanwhile: the webview gets the current text.
+   */
   private async applyEdit(
     state: EditorState,
     message: Extract<WebviewMessage, { type: "edit" }>,
@@ -334,6 +364,7 @@ class MarkdownEditorProvider implements vscode.CustomTextEditorProvider {
     }
   }
 
+  /** Sends the document's text; the version lets the webview drop messages that arrive late. */
   private async sendDocument(state: EditorState): Promise<void> {
     if (!state.ready || state.document.isClosed) {
       return;
@@ -346,6 +377,7 @@ class MarkdownEditorProvider implements vscode.CustomTextEditorProvider {
     });
   }
 
+  /** Reads the files of `viewlive.customStylesheets` (absolute or workspace-relative) and sends their CSS. */
   private async sendStylesheets(state: EditorState): Promise<void> {
     if (!state.ready || state.document.isClosed) {
       return;
@@ -382,6 +414,7 @@ class MarkdownEditorProvider implements vscode.CustomTextEditorProvider {
     await state.panel.webview.postMessage({ type: "stylesheets", stylesheets });
   }
 
+  /** Warns once per entry (not on every refresh) until that stylesheet loads again. */
   private reportStylesheetError(entry: string, reason: string): void {
     if (this.reportedStylesheetErrors.has(entry)) {
       return;
@@ -392,12 +425,16 @@ class MarkdownEditorProvider implements vscode.CustomTextEditorProvider {
     void vscode.window.showWarningMessage(message);
   }
 
+  /**
+   * The built webview page (dist/webview/index.html, see vite.config.mjs) with a <base> for its
+   * assets, the Content Security Policy, a nonce on every script and the saved preferences.
+   */
   private async getHtml(webview: vscode.Webview): Promise<string> {
     const root = vscode.Uri.joinPath(this.context.extensionUri, "dist", "webview");
     const html = await readFile(this.context.asAbsolutePath("dist/webview/index.html"), "utf8");
     const nonce = getNonce();
     const baseUri = `${webview.asWebviewUri(root).toString()}/`;
-    const csp = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri ${webview.cspSource}; connect-src ${webview.cspSource}; img-src ${webview.cspSource} https: http: data:; style-src ${webview.cspSource} 'unsafe-inline'; font-src ${webview.cspSource}; script-src ${webview.cspSource} 'nonce-${nonce}' 'unsafe-eval' 'wasm-unsafe-eval';">`;
+    const csp = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri ${webview.cspSource}; connect-src ${webview.cspSource}; img-src ${webview.cspSource} https: http: data:; media-src ${webview.cspSource} https: http: data:; style-src ${webview.cspSource} 'unsafe-inline'; font-src ${webview.cspSource}; script-src ${webview.cspSource} 'nonce-${nonce}' 'unsafe-eval' 'wasm-unsafe-eval';">`;
     // Embedded as inert JSON so the webview can apply saved styles before the first paint.
     const preferences = JSON.stringify(this.getPreferences())
       .replaceAll("<", "\\u003c")
@@ -410,6 +447,7 @@ class MarkdownEditorProvider implements vscode.CustomTextEditorProvider {
   }
 }
 
+/** Random value for the CSP: only scripts carrying it (the page's own) may run. */
 function getNonce(): string {
   const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
   let nonce = "";
@@ -419,6 +457,7 @@ function getNonce(): string {
   return nonce;
 }
 
+/** Registers the editor and refreshes custom stylesheets when their setting or any CSS file changes. */
 export function activate(context: vscode.ExtensionContext): void {
   const provider = new MarkdownEditorProvider(context);
   context.subscriptions.push(
@@ -429,6 +468,7 @@ export function activate(context: vscode.ExtensionContext): void {
     }),
   );
 
+  // Custom stylesheets follow their setting and every CSS change (typed, saved or on disk).
   const refresh = () => void provider.refreshStylesheets();
   context.subscriptions.push(
     vscode.workspace.onDidChangeConfiguration((event) => {
@@ -456,4 +496,5 @@ export function activate(context: vscode.ExtensionContext): void {
   );
 }
 
+/** Nothing to clean up: everything is registered in `context.subscriptions`. */
 export function deactivate(): void {}

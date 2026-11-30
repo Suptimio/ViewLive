@@ -32,6 +32,7 @@ export function readSavedPreferences(): Preferences {
 
 let pendingSave: number | undefined;
 
+/** Saves for this panel right away and globally (through the extension) after a pause. */
 export function savePreferences(preferences: Preferences): void {
   setPanelState(preferences);
   // Debounced: the CSS editor saves on every keystroke.

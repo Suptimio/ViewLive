@@ -4,11 +4,13 @@ import type { EditorAction, EditorContext } from "./types";
 
 export type ListSortMode = "alphabetical" | "reverse" | "numerical" | "numerical-reverse";
 
+/** A list item line: indentation, marker ("-", "1." ...), spacing, text. */
 const itemPattern = /^([ \t]*)([-+*]|\d{1,9}[.)])([ \t]+|$)(.*)$/;
 
 type ListItem = { lines: string[]; text: string; marker: string; indent: string };
 type ListBlock = { start: number; end: number; items: ListItem[]; caretItem: number; caretOffset: number };
 
+/** Width of the line's indentation, a tab counting as four spaces. */
 function indentWidth(line: string): number {
   return (line.match(/^[ \t]*/)?.[0] ?? "").replaceAll("\t", "    ").length;
 }
@@ -42,6 +44,7 @@ export function findList(source: string, offset: number): ListBlock | null {
   if (owner === -1) return null;
   const baseIndent = indentWidth(lines[owner] ?? "");
 
+  // Part of this list level: an item at the same indentation, or a deeper (nested / continuation) line.
   const belongs = (line: string) =>
     line.trim() !== "" && (indentWidth(line) > baseIndent || (itemPattern.test(line) && indentWidth(line) === baseIndent));
 
@@ -77,6 +80,7 @@ export function findList(source: string, offset: number): ListBlock | null {
   return { start, end, items, caretItem, caretOffset: offset - itemStart };
 }
 
+/** The first number in a text ("2 eggs" -> 2, "1,5 kg" -> 1.5), Markdown emphasis ignored. */
 function leadingNumber(text: string): number | undefined {
   const match = text.replace(/[*_`~[\]]/g, "").match(/-?\d+(?:[.,]\d+)?/);
   return match ? Number(match[0].replace(",", ".")) : undefined;
@@ -133,10 +137,12 @@ export function sortListAt(source: string, offset: number, mode: ListSortMode) {
   return { start: list.start, end: list.end, text, caret };
 }
 
+/** Source offset of the caret (or of the last one, while a menu has the focus). */
 function caretOffset(editor: EditorContext): number | undefined {
   return editor.selection()?.focus;
 }
 
+/** A tool menu entry sorting the list under the caret; disabled outside of lists. */
 function sortAction(mode: ListSortMode, id: string, label: string, hint: string, icon: string): EditorAction {
   return {
     id,

@@ -1,8 +1,10 @@
 // Messaging with the extension host (src/extension.ts). The VS Code API may only be acquired once.
 import type { Preferences } from "./preferences";
 
+/** A custom stylesheet file (setting `viewlive.customStylesheets`). */
 export type Stylesheet = { name: string; text: string };
 
+/** Messages from the extension. */
 export type HostMessage =
   | { type: "document"; text: string; baseUri: string; version: number }
   | { type: "stylesheets"; stylesheets: Stylesheet[] }
@@ -10,8 +12,10 @@ export type HostMessage =
   | { type: "markdown-file"; id: number; text?: string; baseUri?: string; error?: string }
   | { type: "files"; files: string[] };
 
+/** The new document text; `previousText` is what it was based on (the host checks it). */
 export type EditMessage = { type: "edit"; previousText: string; text: string };
 
+/** Messages to the extension (mirrored as `WebviewMessage` in src/extension.ts). */
 export type ExtensionMessage =
   | EditMessage
   | { type: "ready" }
@@ -23,6 +27,7 @@ export type ExtensionMessage =
   | { type: "read-markdown"; id: number; href: string }
   | { type: "list-files" };
 
+/** Provided by VS Code inside the webview. */
 declare function acquireVsCodeApi(): {
   postMessage(message: ExtensionMessage): void;
   getState(): Preferences | undefined;
@@ -31,6 +36,7 @@ declare function acquireVsCodeApi(): {
 
 const api = acquireVsCodeApi();
 
+/** Sends a message to the extension. */
 export function postToHost(message: ExtensionMessage): void {
   api.postMessage(message);
 }
@@ -40,10 +46,12 @@ export function getPanelState(): Preferences | undefined {
   return api.getState();
 }
 
+/** Replaces this panel's state. */
 export function setPanelState(state: Preferences): void {
   api.setState(state);
 }
 
+/** Calls `listener` for every message from the extension. */
 export function onHostMessage(listener: (message: HostMessage) => void): void {
   window.addEventListener("message", (event: MessageEvent<HostMessage>) => {
     if (typeof event.data === "object" && event.data !== null) listener(event.data);

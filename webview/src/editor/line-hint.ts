@@ -8,6 +8,7 @@ export function setupLineHint(editor: HTMLElement, paper: HTMLElement): void {
   paper.append(hint);
 
   let frame = 0;
+  // Also on scroll: the number would no longer match the line under the pointer.
   const hide = () => {
     cancelAnimationFrame(frame);
     hint.hidden = true;

@@ -1,3 +1,4 @@
+// Builds the webview (webview/) into dist/webview; src/extension.ts loads dist/webview/index.html.
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
 

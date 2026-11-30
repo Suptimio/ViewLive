@@ -33,12 +33,14 @@ const reference = /\[\^([^\]\s]+)\]/g;
 
 /** Code (fenced blocks and `spans`) blanked out with spaces, so offsets stay the same. */
 function withoutCode(source: string): string {
+  // Same length, line breaks kept.
   const blank = (text: string) => text.replace(/[^\n]/g, " ");
   return source
     .replace(/^ {0,3}(`{3,}|~{3,})[^\n]*\n[\s\S]*?(?:^ {0,3}\1[ \t]*$|(?![\s\S]))/gm, blank)
     .replace(/(`+)[^`\n][\s\S]*?\1/g, blank);
 }
 
+/** All footnote references and definitions in `source` (code is ignored), with their numbers. */
 export function scanFootnotes(source: string): Footnotes {
   const text = withoutCode(source);
   const definitions: FootnoteDefinition[] = [];

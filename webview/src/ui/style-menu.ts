@@ -8,6 +8,7 @@ import { byId, query } from "./dom";
 
 // ----- mini preview of a profile (sandboxed iframe) -----
 
+/** Minimal paper CSS for the preview iframe, which has none of the page's styles. */
 const previewBaseCss = `
 :root {
   --background: #ffffff;
@@ -77,6 +78,7 @@ table { border-collapse: collapse; }
 th, td { padding: 5px 9px; border: 1px solid var(--border); }
 `;
 
+/** Sample document of the preview, marked up like the editor's output (data-syntax). */
 const previewMarkup = `<section class="paper" data-theme="light">
   <div id="editor">
     <h1 data-syntax="atx_heading" data-level="1">A little paper preview</h1>
@@ -91,6 +93,7 @@ const previewMarkup = `<section class="paper" data-theme="light">
   </div>
 </section>`;
 
+/** Renders the sample with `profile` and `css` in the current theme ("<" escaped: CSS can't end the <style>). */
 function renderCssPreview(frame: HTMLIFrameElement, css: string, profile: RenderProfile): void {
   const theme = document.documentElement.dataset.theme === "dark" ? "dark" : "light";
   const safeCss = `${profileCss[profile]}\n${css}`.replaceAll("<", "\\3C ");
@@ -111,14 +114,21 @@ function renderCssPreview(frame: HTMLIFrameElement, css: string, profile: Render
 export type StylePreferences = Omit<Preferences, "theme">;
 
 export type StyleMenu = {
+  /** The current choices, to be saved. */
   preferences(): StylePreferences;
   /** Applies preferences changed in another tab. */
   apply(preferences: Preferences): void;
   /** Re-renders the preview, e.g. after a theme change. */
   refreshPreview(): void;
+  /** CSS of `viewlive.customStylesheets`, applied after the paper CSS. */
   setExternalStylesheets(stylesheets: Stylesheet[]): void;
 };
 
+/**
+ * Wires the Styles panel. A profile button selects a built-in profile; "Apply to paper" uses the
+ * CSS editor's text instead (until a profile is chosen or the preset restored).
+ * `hooks.onChange` saves the preferences, `hooks.onOpen` keeps the top bar expanded.
+ */
 export function setupStyleMenu(
   initial: Preferences,
   hooks: { onChange(): void; onOpen(): void },
@@ -138,8 +148,11 @@ export function setupStyleMenu(
 
   let activeProfile: RenderProfile = isRenderProfile(initial.profile) ? initial.profile : "basic";
   let customCssActive = initial.customCssActive === true && typeof initial.appliedCss === "string";
+  /** CSS on the paper: the built-in one, or the applied custom CSS. */
   let activePaperCss = customCssActive && typeof initial.appliedCss === "string" ? initial.appliedCss : basicCss;
+  /** Text of the CSS editor (shown in the preview, not yet on the paper). */
   let cssDraft = typeof initial.cssDraft === "string" ? initial.cssDraft : activePaperCss;
+  /** Profile shown in the preview: the hovered one, else the active one. */
   let previewProfile = activeProfile;
   let externalStylesheets: Stylesheet[] = [];
   let previewOpenTimer: number | undefined;
@@ -149,6 +162,7 @@ export function setupStyleMenu(
   const customStyles = document.createElement("style");
   document.head.append(paperStyles, customStyles);
 
+  /** The current choices, for saving. */
   function preferences(): StylePreferences {
     // The built-in CSS is part of the bundle; only store CSS the user actually wrote.
     return {
@@ -159,10 +173,12 @@ export function setupStyleMenu(
     };
   }
 
+  /** Renders the preview with the CSS editor's text. */
   function refreshPreview(): void {
     renderCssPreview(previewFrame, cssDraft, previewProfile);
   }
 
+  /** Puts the paper CSS and, after it, the custom stylesheets into the page. */
   function applyStylesheets(): void {
     paperStyles.textContent = activePaperCss;
     customStyles.textContent = externalStylesheets
@@ -170,6 +186,7 @@ export function setupStyleMenu(
       .join("\n");
   }
 
+  /** "Apply to paper", "Apply changes" or "Restore preset", depending on the state. */
   function updateApplyButton(): void {
     const hasUnappliedChanges = customCssActive && cssEditor.value !== activePaperCss;
     applyButton.textContent = customCssActive
@@ -180,6 +197,7 @@ export function setupStyleMenu(
     applyButton.setAttribute("aria-pressed", String(customCssActive));
   }
 
+  /** Marks the active profile (none while custom CSS is applied). */
   function updateProfileButtons(): void {
     for (const button of profileButtons) {
       button.setAttribute("aria-pressed", String(!customCssActive && button.dataset.profile === activeProfile));
@@ -187,6 +205,7 @@ export function setupStyleMenu(
     updateApplyButton();
   }
 
+  /** The CSS editor's text changed: save it, update the preview and show `message`. */
   function updateDraft(message: string): void {
     cssDraft = cssEditor.value;
     hooks.onChange();
@@ -195,6 +214,7 @@ export function setupStyleMenu(
     status.textContent = message;
   }
 
+  /** Opens or closes the panel (closing also closes the profile preview). */
   function setOpen(open: boolean): void {
     if (!open) {
       window.clearTimeout(previewOpenTimer);
@@ -210,6 +230,7 @@ export function setupStyleMenu(
 
   // ----- profile hover preview -----
 
+  /** Places the preview under `button`, inside the panel. */
   function positionPreview(button: HTMLButtonElement): void {
     const panelRect = panel.getBoundingClientRect();
     const actionsRect = profileActions.getBoundingClientRect();
@@ -220,11 +241,13 @@ export function setupStyleMenu(
     previewContainer.style.top = `${actionsRect.bottom - panelRect.top - panel.clientTop + panel.scrollTop + 8}px`;
   }
 
+  /** Shows `profile` in the preview. */
   function showPreview(profile: RenderProfile): void {
     previewProfile = profile;
     refreshPreview();
   }
 
+  /** Opens the preview of a hovered / focused profile button (switches at once when already open). */
   function openPreview(button: HTMLButtonElement, profile: RenderProfile): void {
     window.clearTimeout(previewCloseTimer);
     previewCloseTimer = undefined;
@@ -243,6 +266,7 @@ export function setupStyleMenu(
     }, delays.stylePreviewOpen);
   }
 
+  /** Closes the preview after a pause unless a profile button or the preview is in use again. */
   function closePreviewLater(): void {
     window.clearTimeout(previewCloseTimer);
     previewCloseTimer = window.setTimeout(() => {
@@ -258,6 +282,7 @@ export function setupStyleMenu(
     }, delays.stylePreviewClose);
   }
 
+  /** Cancels a pending close. */
   function keepPreviewOpen(): void {
     window.clearTimeout(previewCloseTimer);
     previewCloseTimer = undefined;

@@ -1,3 +1,8 @@
+// PDF export: a copy of the paper (shadow roots inlined) is drawn with html2canvas and placed on
+// one page as tall as the document with jsPDF. The PDF goes to the extension as base64, which
+// asks where to save it.
+
+/** Local images become data URLs: html2canvas can't draw images from the webview's resource origin. */
 async function embedLocalImages(paper: HTMLElement): Promise<void> {
   const documentBase = document.documentElement.dataset.documentBase;
   if (!documentBase) return;
@@ -64,6 +69,7 @@ export function cloneForExport(node: Node, shadowStyles: Set<string>): Node | un
   return node.cloneNode();
 }
 
+/** ArrayBuffer -> base64, in chunks (String.fromCharCode takes a limited number of arguments). */
 function encodeBase64(buffer: ArrayBuffer): string {
   const bytes = new Uint8Array(buffer);
   let binary = "";
@@ -74,6 +80,7 @@ function encodeBase64(buffer: ArrayBuffer): string {
   return btoa(binary);
 }
 
+/** Renders the paper into a one-page PDF and returns it as base64. */
 export async function createPdf(paper: HTMLElement): Promise<string> {
   const [{ default: html2canvas }, { jsPDF }] = await Promise.all([
     import("html2canvas"),
@@ -88,6 +95,7 @@ export async function createPdf(paper: HTMLElement): Promise<string> {
   const width = Math.ceil(paper.getBoundingClientRect().width);
   if (!width) throw new Error("The rendered Markdown has no printable width.");
 
+  // The copy is laid out off-screen at the paper's width, with the shadow roots' CSS next to it.
   const staging = document.createElement("div");
   staging.style.cssText = `position:fixed;top:0;left:-100000px;z-index:-1;width:${width}px;overflow:visible;`;
   for (const css of shadowStyles) {
@@ -114,6 +122,7 @@ export async function createPdf(paper: HTMLElement): Promise<string> {
     const height = Math.ceil(clone.scrollHeight);
     if (!height) throw new Error("The rendered Markdown has no printable height.");
 
+    // Twice the resolution, less for long documents: browsers limit a canvas' side and area.
     const maxCanvasSide = 30000;
     const maxCanvasArea = 40_000_000;
     const scale = Math.min(
@@ -132,6 +141,7 @@ export async function createPdf(paper: HTMLElement): Promise<string> {
       scrollX: 0,
       scrollY: 0,
     });
+    // A PDF page side may be at most 14400 pt (1 px = 0.75 pt): very long documents shrink to fit.
     const physicalScale = Math.min(1, 14000 / (Math.max(width, height) * 0.75));
     const widthMm = (width * physicalScale * 25.4) / 96;
     const heightMm = (height * physicalScale * 25.4) / 96;
@@ -148,6 +158,7 @@ export async function createPdf(paper: HTMLElement): Promise<string> {
   }
 }
 
+/** The "Export PDF" button; disabled while the PDF is being made. */
 export function setupExporter(
   button: HTMLButtonElement,
   paper: HTMLElement,

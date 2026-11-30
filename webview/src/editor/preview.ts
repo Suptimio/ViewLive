@@ -1,3 +1,6 @@
+// Rendered content shown in place of its source: images, raw HTML, math and tables (with their
+// editing bars). A preview lives in the shadow root of the span that holds the source. The source
+// stays in a hidden <slot> and shows while the caret is in it, so editing stays plain text editing.
 import syntaxStyle from "../paper/syntax.css?inline";
 import previewStyle from "./preview.css?inline";
 import type { ListSortMode } from "../actions/list";
@@ -7,6 +10,7 @@ import { icons } from "../icons";
 import { mathStyle, renderMath } from "./math";
 import type { VNode } from "./vdom";
 
+/** What markdown.ts / math.ts attach to a VNode to be drawn instead of its text. */
 export type Preview =
   | { kind: "image"; src: string; alt: string }
   | { kind: "html"; source: string }
@@ -19,6 +23,7 @@ export type Preview =
     end: number;
   };
 
+/** Span -> its preview as JSON: an unchanged preview is not built again on re-render. */
 const previews = new WeakMap<HTMLElement, string>();
 /** A word this long (a URL, a compound) may break in a table that has to fill the paper. */
 const longWord = /\S{20,}/;
@@ -43,6 +48,7 @@ const sortOrders = {
 /** A number cell: "42", "-3.5", "1,25", "99 %", "€ 12" (Markdown emphasis ignored). */
 const numberCell = /^[-+]?[€$]?\s*[-+]?\d+(?:[.,]\d+)?\s*[%€$]?$/;
 
+/** Puts the caret at the start of the preview's source, which then shows instead of the preview. */
 function editSource(host: HTMLElement) {
   const editor = host.closest('[contenteditable="true"]');
   if (!(editor instanceof HTMLElement)) return;
@@ -65,6 +71,10 @@ function keepsClick(event: Event, host: HTMLElement): boolean {
   return false;
 }
 
+/**
+ * Shows `preview` on `host` (vdom.ts calls this for every span), or removes an old one when
+ * `preview` is undefined. `patch` renders the Markdown inside table cells.
+ */
 export function patchPreview(
   host: HTMLElement,
   preview: Preview | undefined,
@@ -107,6 +117,7 @@ export function patchPreview(
       event.preventDefault();
       editSource(host);
     });
+    // Input inside the preview (table cells) is not the editor's: it must not reach its handlers.
     for (const type of ["beforeinput", "input", "keydown", "paste", "compositionend", "drop"]) {
       root.addEventListener(type, (event) => {
         if (event.target instanceof Node && root.contains(event.target)) event.stopPropagation();
@@ -124,8 +135,23 @@ export function patchPreview(
   output.contentEditable = "false";
   let decoration = output;
   if (preview.kind === "html") {
+    // Own shadow root: the HTML's elements and styles stay apart from the paper's.
     const html = document.createElement("span");
-    html.attachShadow({ mode: "open" }).innerHTML = preview.source;
+    // Parsed in a <template> first (nothing loads there), so relative "src" / "poster" can point to
+    // the document's folder, not to the webview's own files (the page's <base>).
+    const template = document.createElement("template");
+    template.innerHTML = preview.source;
+    const base = document.documentElement.dataset.documentBase ?? document.baseURI;
+    for (const element of template.content.querySelectorAll("[src], [poster]")) {
+      for (const name of ["src", "poster"]) {
+        const value = element.getAttribute(name);
+        if (value !== null && URL.canParse(value, base)) element.setAttribute(name, new URL(value, base).href);
+      }
+    }
+    // Images and videos never wider than the paper (like on GitHub).
+    const fit = document.createElement("style");
+    fit.textContent = "img, video { max-width: 100%; }";
+    html.attachShadow({ mode: "open" }).append(fit, template.content);
     output.append(html);
     const edit = document.createElement("button");
     edit.type = "button";
@@ -144,6 +170,7 @@ export function patchPreview(
     output.classList.toggle("math-display", preview.display);
     renderMath(output, preview.tex, preview.display);
   } else if (preview.kind === "image") {
+    // Relative to the document's folder; only web images and files the webview may load.
     const baseUri = document.documentElement.dataset.documentBase ?? document.baseURI;
     const base = new URL(baseUri);
     const url = URL.canParse(preview.src, base) ? new URL(preview.src, base) : null;
@@ -169,6 +196,8 @@ export function patchPreview(
       output.textContent = "Image URLs must use HTTP or HTTPS.";
     }
   } else {
+    // Table: cells are edited in place; their input goes to the editor as "table-cell-input"
+    // events, the +/- buttons, alignment and sorting as "table-resize" (editor.ts).
     const wrapper = document.createElement("span");
     wrapper.className = "table-wrapper";
     const table = document.createElement("table");
@@ -289,12 +318,14 @@ export function patchPreview(
       );
     });
     const headerCells = [...(table.rows[0]?.cells ?? [])];
+    // Asks the editor to change the table's source.
     const edit = (detail: TableEdit) =>
       host.dispatchEvent(new CustomEvent("table-resize", { bubbles: true, composed: true, detail }));
 
     // Above the table, one toggle per column: left -> center -> right. One bubble per band of
     // columns (a table too wide for the paper continues below, see fitTable).
     const alignBars: HTMLElement[] = [];
+    // One more (empty) alignment bubble.
     const alignBar = () => {
       const bar = document.createElement("span");
       bar.className = "table-align-bar";
@@ -333,6 +364,7 @@ export function patchPreview(
     const sortMenu = document.createElement("span");
     sortMenu.className = "table-sort-menu";
     sortMenu.hidden = true;
+    // "number" when every filled body cell of the column holds a number, else "text".
     const columnKind = (column: number) => {
       const values = [...table.rows]
         .slice(1)
@@ -357,6 +389,7 @@ export function patchPreview(
       ...headerCells.map((cell, column) => new Option(plainText(cell).trim() || `column ${column + 1}`, String(column))),
     );
     const orderChoice = dropdown("Order");
+    // Offers the orders that fit the chosen column.
     const fillOrders = () => {
       // Keep the direction (first = ascending, second = descending) when the column changes.
       const direction = Math.max(0, orderChoice.select.selectedIndex);
@@ -369,6 +402,7 @@ export function patchPreview(
     apply.type = "button";
     apply.className = "table-sort-apply";
     apply.textContent = "Sort";
+    // Sorts by the chosen column and order; the menu closes.
     const sortNow = () => {
       const column = Number(columnChoice.select.value);
       const mode = orderChoice.select.value as ListSortMode;
@@ -377,6 +411,7 @@ export function patchPreview(
     };
     apply.addEventListener("click", sortNow);
     sortMenu.append(title, columnChoice.frame, orderChoice.frame, apply);
+    // Opens the sort menu (filled, column field focused) or closes it.
     const setSortMenu = (open: boolean) => {
       sortMenu.hidden = !open;
       if (open) {
@@ -406,6 +441,7 @@ export function patchPreview(
       const paperLeft = host.closest(".paper")?.getBoundingClientRect().left ?? 0;
       return Math.max(0, Math.min(28, wrapper.getBoundingClientRect().left - paperLeft - 6));
     };
+    // Sizes the sort bar and puts one alignment bubble over each band of header cells.
     const layoutBars = () => {
       const box = wrapper.getBoundingClientRect();
       const height = Math.max(18, barSize());
@@ -447,6 +483,7 @@ export function patchPreview(
     const fitTable = () => {
       // The paper's width minus the wrapper's padding (8px on each side).
       const available = output.clientWidth - 16;
+      // The table's current width (each step below changes it).
       const width = () => table.getBoundingClientRect().width;
       const rows = [...table.rows];
       wrapper.classList.remove("is-fill", "is-banded");
@@ -465,6 +502,7 @@ export function patchPreview(
         // Each column at its narrowest now. As many columns per band as fit: the bands share
         // the grid's columns, so a grid column is as wide as its widest cell in any band.
         const widths = headerCells.map((cell) => cell.getBoundingClientRect().width);
+        // Width of the grid with `perBand` columns per band.
         const gridWidth = (perBand: number) =>
           Array.from({ length: perBand }, (_, column) =>
             Math.max(...widths.filter((_, index) => index % perBand === column)),
@@ -500,6 +538,7 @@ export function patchPreview(
     // Leaving keeps both bars and the menu a moment ("is-lingering"), then all close together.
     // A dropdown's list lies outside the table: while a menu field has the focus, nothing closes.
     let closeTimer: number | undefined;
+    // Closes both bars and the sort menu right away.
     const closeAll = () => {
       window.clearTimeout(closeTimer);
       wrapper.classList.remove("is-lingering");
@@ -532,7 +571,7 @@ export function patchPreview(
  * The cell source range includes the Markdown padding (`| alpha |` -> " alpha ").
  * Showing those spaces puts invisible positions in front of / behind the text, so
  * End, clicks after the text and double-clicks land the caret on a space.
- * Input is trimmed and re-padded in main.ts, so dropping them here is lossless.
+ * Input is trimmed and re-padded in editor.ts, so dropping them here is lossless.
  */
 function trimCellPadding(cell: HTMLElement): void {
   const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
@@ -550,6 +589,7 @@ function trimCellPadding(cell: HTMLElement): void {
   }
 }
 
+/** A cell's text including its Markdown markers, on one line. */
 function plainText(root: Node): string {
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   let text = "";

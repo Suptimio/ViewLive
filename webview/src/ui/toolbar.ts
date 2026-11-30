@@ -5,17 +5,20 @@ import { query } from "./dom";
 
 export type Toolbar = { expand(): void };
 
+/** Collapses the bar when the pointer leaves it; `onThemeSelected` saves the chosen theme. */
 export function setupToolbar(hooks: { onThemeSelected(mode: ThemeMode): void }): Toolbar {
   const toolbar = query<HTMLElement>(".toolbar");
   const themeOptions = toolbar.querySelectorAll<HTMLButtonElement>(".theme-option");
   let collapseTimer: number | undefined;
 
+  /** Shows the bar now. */
   function expand(): void {
     window.clearTimeout(collapseTimer);
     collapseTimer = undefined;
     toolbar.classList.remove("is-collapsed");
   }
 
+  /** Collapses after a pause, unless the pointer or the focus is back in the bar. */
   function collapseLater(): void {
     window.clearTimeout(collapseTimer);
     collapseTimer = window.setTimeout(() => {
@@ -28,6 +31,7 @@ export function setupToolbar(hooks: { onThemeSelected(mode: ThemeMode): void }):
   toolbar.addEventListener("focusout", collapseLater);
   collapseLater();
 
+  /** Marks the button of the selected theme. */
   function updateThemeOptions(): void {
     const mode = getTheme();
     for (const option of themeOptions) {

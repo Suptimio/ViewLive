@@ -1,3 +1,5 @@
+/* Basic style: the paper and its layout (CSS variables below), shared by every profile.
+   The profiles only override it; Markdown element styling is in syntax.css. */
 @import "./syntax.css";
 @import "./profiles/github.css";
 @import "./profiles/gitlab.css";

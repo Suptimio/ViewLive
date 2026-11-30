@@ -8,11 +8,14 @@ export type DetailsState = {
   sync(): void;
 };
 
+/** Toggling, open state and the HTML pen of the <details> blocks in `editor`. */
 export function setupDetails(editor: HTMLElement): DetailsState {
   // Keyed by position in the document (n-th <details>), which survives re-renders.
   const overrides = new Map<number, boolean>();
+  /** All <details> blocks, in document order. */
   const blocks = () => [...editor.querySelectorAll<HTMLElement>('[data-syntax="details"]')];
 
+  /** Sets data-open: the user's toggle, else the default from the source (`<details open>`). */
   function sync(): void {
     for (const [index, block] of blocks().entries()) {
       block.toggleAttribute("data-open", overrides.get(index) ?? block.hasAttribute("data-default-open"));
@@ -52,6 +55,7 @@ export function setupDetails(editor: HTMLElement): DetailsState {
   document.body.append(pen);
   let penTarget: HTMLElement | null = null;
 
+  /** Shows the pen at the top right of `block`; null (or a block in source mode) hides it. */
   function showPen(block: HTMLElement | null): void {
     penTarget = block && !block.hasAttribute("data-source") ? block : null;
     pen.hidden = !penTarget;

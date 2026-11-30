@@ -4,6 +4,7 @@ import { icons } from "../icons";
 
 const blocks = '[data-syntax="paragraph"], [data-syntax="atx_heading"], [data-syntax="setext_heading"], [data-syntax="list_item"]';
 
+/** Adds the pen to `paper`; it opens the inline HTML of lines in `editor`. */
 export function setupInlineHtmlPen(editor: HTMLElement, paper: HTMLElement): void {
   const pen = document.createElement("button");
   pen.type = "button";

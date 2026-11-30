@@ -1,3 +1,5 @@
+// Light / dark theme of the paper; "system" follows the VS Code theme. The colors of theme.json are
+// set as CSS variables on <html> ("background" -> --background).
 import theme from "./theme.json";
 
 export type ThemeMode = "system" | "light" | "dark";
@@ -8,6 +10,7 @@ const listeners = new Set<(mode: ThemeAppearance) => void>();
 
 let selectedMode: ThemeMode = "system";
 
+/** Type guard for values from saved preferences or data attributes. */
 export function isThemeMode(mode: unknown): mode is ThemeMode {
   return mode === "system" || mode === "light" || mode === "dark";
 }
@@ -20,6 +23,7 @@ function systemAppearance(): ThemeAppearance {
   return appearance.matches ? "dark" : "light";
 }
 
+/** Applies the selected mode (resolved for "system") and tells the listeners. */
 function updateTheme() {
   const mode: ThemeAppearance = selectedMode === "system" ? systemAppearance() : selectedMode;
 
@@ -40,11 +44,13 @@ function updateTheme() {
   for (const listener of listeners) listener(mode);
 }
 
+/** Selects a mode and applies it. */
 export function setTheme(mode: ThemeMode) {
   selectedMode = mode;
   updateTheme();
 }
 
+/** The selected mode ("system" stays "system", not the resolved light / dark). */
 export function getTheme(): ThemeMode {
   return selectedMode;
 }

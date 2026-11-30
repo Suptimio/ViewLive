@@ -1,3 +1,5 @@
+/* Inside the shadow root of every preview (editor/preview.ts): hidden source, image, HTML,
+   math and table previews with their +/- buttons, alignment and sort bars. */
 .source {
 	position: absolute;
 	font-size: 0;

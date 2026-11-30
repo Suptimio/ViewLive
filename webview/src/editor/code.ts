@@ -96,6 +96,7 @@ export function setupCodeTools(editor: HTMLElement, paper: HTMLElement): void {
   paper.append(tools);
 
   let block: HTMLElement | null = null;
+  // Hidden when the pointer leaves the paper or the page scrolls (the position would be stale).
   const hide = () => (tools.hidden = true);
 
   paper.addEventListener("pointermove", (event) => {

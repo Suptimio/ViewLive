@@ -12,7 +12,7 @@ ViewLive opens `.md` and `.markdown` files directly as a live WYSIWYG editor in 
 - A style menu with an editable CSS example, CSS file import, and live mini-paper preview
 - Separate UI styling in `webview/src/ui.css`, independent of the paper styles in `webview/src/style.css`
 - Additional CSS files, reloaded while editing or saving CSS in VS Code
-- Images, tables, lists, and common Markdown syntax rendered in the document
+- Images, animated GIFs, MP4 videos, tables, lists, and common Markdown syntax rendered in the document
 - Math formulas rendered with KaTeX
 - Syntax colors in fenced code blocks
 
@@ -60,6 +60,28 @@ All supported commands are listed in the [KaTeX documentation](https://katex.org
 Prices stay plain text: in `10$ and 20$` or `$5 and $10` nothing is rendered, because a formula must not start with a space after the opening `$` and must not be followed by a digit after the closing `$`. Write `\$` for a literal dollar sign. Dollar signs inside `` `code` `` and inside table cells are never treated as math.
 
 If a formula cannot be rendered (for example `$\frac{a}$`), it stays exactly as written, with a dotted underline. Hover it to see the reason.
+
+## Images, GIFs and videos
+
+Images and animated GIFs work with Markdown syntax or as HTML. Relative paths start at the document's folder:
+
+```markdown
+![Demo](media/demo.gif)
+
+<img src="media/demo.gif" alt="Demo" width="300">
+```
+
+Videos are written as HTML. Use **MP4 (H.264)**: the browser built into VS Code cannot play WebM files (tested with VS Code 1.148), so a WebM video stays empty.
+
+```html
+<video src="media/demo.mp4" controls width="480"></video>
+
+<video autoplay muted loop>
+  <source src="media/demo.mp4" type="video/mp4">
+</video>
+```
+
+Images and videos are never wider than the paper. [samples/media-test.md](./samples/media-test.md) shows every case.
 
 ## Custom stylesheets
 

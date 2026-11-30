@@ -86,8 +86,10 @@ export function editTable(source: string, edit: TableEdit): string {
   return `${lines.join("\n")}${trailingNewline ? "\n" : ""}`;
 }
 
+/** Two columns, a header and one row. */
 const emptyTable = "|  |  |\n| --- | --- |\n|  |  |";
 
+/** Tool menu entry: inserts an empty table at the selection (or at the end), caret after it. */
 export const insertTableAction: EditorAction = {
   id: "insert-table",
   group: "Insert",

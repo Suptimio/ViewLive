@@ -55,6 +55,7 @@ const encodePath = (file: string) =>
     .map((part) => encodeURIComponent(part).replace(/[()]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`))
     .join("/");
 
+/** decodeURIComponent, or the text itself when it is not valid percent-encoding. */
 const decode = (text: string) => {
   try {
     return decodeURIComponent(text);
@@ -63,6 +64,7 @@ const decode = (text: string) => {
   }
 };
 
+/** The completion popup for link destinations. The file list is asked from the extension once. */
 export function setupLinkCompletion(editorElement: HTMLElement, editor: EditorContext): void {
   const popup = document.createElement("ul");
   popup.className = "link-completion";
@@ -98,6 +100,7 @@ export function setupLinkCompletion(editorElement: HTMLElement, editor: EditorCo
     return { start: caret - before.length, end: caret + after.length, query: before };
   }
 
+  /** Headings of `file` (empty: this document) whose title or anchor contains `filter`. */
   async function headingItems(file: string, filter: string): Promise<Item[]> {
     const text = file ? (await readLinked(file)).text : editor.source();
     if (text === undefined) return [];
@@ -112,6 +115,7 @@ export function setupLinkCompletion(editorElement: HTMLElement, editor: EditorCo
       }));
   }
 
+  /** Files containing `query`: names starting with it first, Markdown before other files, then shorter paths. */
   async function fileItems(query: string): Promise<Item[]> {
     files ??= new Promise((resolve) => {
       resolveFiles = resolve;
@@ -119,6 +123,7 @@ export function setupLinkCompletion(editorElement: HTMLElement, editor: EditorCo
     });
     const dotSlash = query.startsWith("./");
     const wanted = decode(dotSlash ? query.slice(2) : query).toLowerCase();
+    // Lower ranks first: name starts with the query, then the path does, then anywhere; Markdown first.
     const rank = (file: string) => {
       const lower = file.toLowerCase();
       const name = lower.slice(lower.lastIndexOf("/") + 1);
@@ -139,6 +144,7 @@ export function setupLinkCompletion(editorElement: HTMLElement, editor: EditorCo
       });
   }
 
+  /** Draws the items; the selected one is marked and scrolled into view. */
   function render(): void {
     popup.replaceChildren(
       ...items.map((item, index) => {
@@ -164,6 +170,7 @@ export function setupLinkCompletion(editorElement: HTMLElement, editor: EditorCo
     popup.children[selected]?.scrollIntoView({ block: "nearest" });
   }
 
+  /** Under the caret, or above it when there is no room below. */
   function position(): void {
     const range = window.getSelection()?.rangeCount ? window.getSelection()?.getRangeAt(0) : undefined;
     const rect = range?.getClientRects()[0] ?? range?.getBoundingClientRect();
@@ -202,6 +209,7 @@ export function setupLinkCompletion(editorElement: HTMLElement, editor: EditorCo
     position();
   }
 
+  /** Hides the list; an update() still waiting for files is dropped. */
   function close(): void {
     request++;
     target = null;
@@ -212,6 +220,7 @@ export function setupLinkCompletion(editorElement: HTMLElement, editor: EditorCo
   /** ")" to close the link, unless the source already has one at `offset`. */
   const closing = (offset: number) => (editor.source()[offset] === ")" ? "" : ")");
 
+  /** Inserts the selected item: a heading or other file closes the link, a Markdown file adds "#". */
   function accept(): void {
     const item = items[selected];
     if (!target || !item) return;

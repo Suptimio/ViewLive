@@ -1,10 +1,15 @@
+// A minimal virtual DOM: markdown.ts describes the document as VNodes, patch() updates the
+// editor's spans in place, so unchanged nodes (and with them the caret) stay where they are.
 import { patchPreview, type Preview } from "./preview";
 
+/** Text, or a <span data-syntax="type"> with children. */
 export type VNode =
   | string
   | {
+      /** Tree-sitter node type (or an own one like "marker"); styled by syntax.css. */
       type: string;
       children: VNode[];
+      /** Heading level, or the first number of an ordered list. */
       start?: number;
       /** `<details open>`: expanded by default. */
       open?: boolean;
@@ -12,10 +17,13 @@ export type VNode =
       href?: string;
       /** Footnote number (references and definitions). */
       number?: number;
+      /** Source offsets of a table cell. */
       sourceRange?: { start: number; end: number };
+      /** Drawn instead of the text (preview.ts). */
       preview?: Preview;
     };
 
+/** Makes `parent`'s children match `children`, reusing existing nodes by position. */
 export function patch(parent: HTMLElement, children: VNode[]): void {
   for (const [index, child] of children.entries()) {
     const node = parent.childNodes[index];

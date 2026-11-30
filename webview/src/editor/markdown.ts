@@ -1,3 +1,7 @@
+// Markdown source -> VNode tree, parsed with tree-sitter (block and inline grammar, WebAssembly).
+// The tree keeps every character of the source in order: markers ("**", "# ", "](url)") become
+// spans that CSS hides, so the rendered text is the source itself. What can't be shown as text
+// (images, tables, raw HTML, math) gets a `preview` drawn over its source (preview.ts).
 import { Edit, Language, Parser, type Node, type Range, type Tree } from "web-tree-sitter";
 import runtimeUrl from "web-tree-sitter/web-tree-sitter.wasm?url";
 import { highlightCode } from "./code";
@@ -5,6 +9,7 @@ import { footnoteKey, scanFootnotes } from "./footnotes";
 import { findMath } from "./math";
 import type { VNode } from "./vdom";
 
+/** HTML elements without a closing tag. */
 const voidTags = new Set([
   "area",
   "base",
@@ -22,6 +27,7 @@ const voidTags = new Set([
   "wbr",
 ]);
 
+/** Blocks rendered without their final line break; it follows them as plain text. */
 const lineEndingNodes = new Set(["atx_heading", "list_item", "paragraph"]);
 
 /** Containers whose children are top-level blocks; `<details>` is only grouped there. */
@@ -68,6 +74,10 @@ function attachDefinitionColons(nodes: VNode[]): VNode[] {
   return nodes.filter((node) => node !== "");
 }
 
+/**
+ * End offset of the HTML element whose opening tag starts at `start`: after its matching closing
+ * tag (nested tags of the same name counted, comments skipped). null when it is not closed.
+ */
 function htmlEnd(source: string, start: number) {
   const opening = source
     .slice(start)
@@ -90,11 +100,13 @@ function htmlEnd(source: string, start: number) {
   return null;
 }
 
+/** Source offset -> tree-sitter row / column. */
 function point(source: string, index: number) {
   const before = source.slice(0, index);
   return { row: before.split("\n").length - 1, column: index - before.lastIndexOf("\n") - 1 };
 }
 
+/** The single edit between two texts (everything but their common start and end), for re-parsing. */
 function changedRange(before: string, after: string): Edit {
   let start = 0;
   while (start < before.length && start < after.length && before[start] === after[start]) start++;
@@ -117,7 +129,9 @@ function changedRange(before: string, after: string): Edit {
 // The WebAssembly runtime may only be initialised once; every renderer shares it.
 let languages: Promise<[Language, Language]> | undefined;
 
+/** Loads the runtime and both grammars (block, inline) once. */
 function loadLanguages(): Promise<[Language, Language]> {
+  // locateFile: the runtime's .wasm file, bundled by Vite (the "?url" import).
   languages ??= Parser.init({ locateFile: () => runtimeUrl }).then(() =>
     Promise.all([
       Language.load(`${import.meta.env.BASE_URL}wasm/tree-sitter-markdown.wasm`),
@@ -133,6 +147,7 @@ function loadLanguages(): Promise<[Language, Language]> {
  * it is moved to the start of the block it belongs to. Text order (and every offset) is unchanged.
  */
 function hoistContinuations(nodes: VNode[]): void {
+  // A line prefix: a ">" marker or indentation.
   const isPrefix = (node: VNode | undefined) =>
     typeof node === "object" && (node.type === "marker" || node.type === "indent");
   for (let index = 0; index < nodes.length; index++) {
@@ -169,11 +184,16 @@ export async function createMarkdown() {
   let blockTree: Tree | null = null;
   let inlineTrees: Tree[] = [];
 
+  /** Length of the line break that ends at `endIndex`: 0, 1 ("\n") or 2 ("\r\n"). */
   function lineEndingLength(endIndex: number) {
     if (source[endIndex - 1] !== "\n") return 0;
     return source[endIndex - 2] === "\r" ? 2 : 1;
   }
 
+  /**
+   * Renders `nextSource`. Parsing is incremental: the previous trees are edited, not rebuilt.
+   * `activeOffset` is the caret: on its line, heading markers and unfinished list markers stay text.
+   */
   return (nextSource: string, activeOffset?: number): VNode[] => {
     if (blockTree && source !== nextSource) {
       const edit = changedRange(source, nextSource);
@@ -186,6 +206,7 @@ export async function createMarkdown() {
     blockTree?.delete();
     blockTree = nextBlockTree;
     const nextInlineTrees: Tree[] = [];
+    /** Source before this offset is already rendered (by an HTML block, table or <details>). */
     let coveredUntil = 0;
 
     const footnotes = scanFootnotes(source);
@@ -202,6 +223,11 @@ export async function createMarkdown() {
       }
     }
 
+    /**
+     * Renders `nodes` inside `node`; the source between them is kept as text. HTML tags take
+     * everything up to their closing tag (not beyond `htmlLimit`), and <details> blocks are
+     * grouped into one collapsible node.
+     */
     function children(
       node: Pick<Node, "startIndex" | "endIndex"> & { type?: string },
       nodes: Node[],
@@ -269,6 +295,11 @@ export async function createMarkdown() {
       return result;
     }
 
+    /**
+     * Parses source[startIndex, endIndex) with the inline grammar, leaving out the `excluded`
+     * nodes (line prefixes of continuation lines). Each call reuses the inline tree of the same
+     * position from the last render.
+     */
     function inline(
       startIndex: number,
       endIndex: number,
@@ -307,6 +338,7 @@ export async function createMarkdown() {
       return children({ startIndex, endIndex }, nodes, htmlLimit);
     }
 
+    /** Table source -> header and body rows; each cell keeps its source range (for editing it). */
     function tableRows(start: number, end: number): VNode[] {
       return [...source.slice(start, end).matchAll(/[^\n]+/g)].flatMap((line, index): VNode[] => {
         if (index === 1) return [];
@@ -377,6 +409,7 @@ export async function createMarkdown() {
 
       const savedCovered = coveredUntil;
       const savedTrees = nextInlineTrees.length;
+      // Undoes this attempt (coverage, inline trees made so far); the caller then shows plain HTML.
       const fail = () => {
         coveredUntil = savedCovered;
         for (const tree of nextInlineTrees.splice(savedTrees)) tree.delete();
@@ -411,6 +444,7 @@ export async function createMarkdown() {
       const bodyEnd = Math.max(position, closeStart - (source.slice(position, closeStart).match(/\s*$/)?.[0].length ?? 0));
       if (bodyEnd > position) body.push(source.slice(position, bodyEnd));
 
+      // A span of `type` holding source[from, to), or nothing when that is empty.
       const part = (type: string, from: number, to: number): VNode[] =>
         to > from ? [{ type, children: [source.slice(from, to)] }] : [];
       return {
@@ -436,12 +470,15 @@ export async function createMarkdown() {
       };
     }
 
+    /** One tree-sitter node -> VNode; the special cases below, else a span of its type. */
     function render(node: Node, parentType = ""): VNode {
       if (node.startIndex < coveredUntil) {
         return node.childCount
           ? { type: node.type, children: children(node, node.children) }
           : source.slice(coveredUntil, node.endIndex);
       }
+      // Half-typed "# " or "- " is a parse error: already shown as heading / list (a list marker
+      // only once the caret has left it).
       if (node.type === "ERROR") {
         const pending = source.slice(node.startIndex, node.endIndex);
         if (/^#{1,6}[ \t]+$/.test(pending)) {
@@ -511,6 +548,7 @@ export async function createMarkdown() {
           };
         }
       }
+      // A table takes every following "|" line, also those the grammar didn't count to it.
       if (node.type === "pipe_table") {
         let end = node.endIndex;
         while (/^[ \t]*\|/.test(source.slice(end))) {
@@ -557,6 +595,7 @@ export async function createMarkdown() {
           };
         }
       }
+      // "---" as the very last line can come out of the parser as a paragraph: still a rule.
       if (
         node.type === "paragraph" &&
         node.endIndex === source.length &&
@@ -606,6 +645,7 @@ export async function createMarkdown() {
         node.type === "block_continuation" ||
         node.type === "info_string" ||
         (parentType === "inline_link" && node.type !== "link_text");
+      // "#" markers on the caret's line are plain text: the heading shows as source while edited.
       const activeLineStart =
         activeOffset === undefined ? -1 : source.lastIndexOf("\n", activeOffset - 1) + 1;
       const activeLineEnd = source.indexOf("\n", activeLineStart);

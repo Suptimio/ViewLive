@@ -17,6 +17,7 @@ type LinkedFile = { text?: string; baseUri?: string; error?: string };
  */
 const links = '[data-syntax="inline_link"][data-href], [data-syntax^="footnote_"][data-href]';
 
+/** The link element under the pointer, or null. */
 function linkAt(event: Event): HTMLElement | null {
   for (const target of event.composedPath()) {
     if (target instanceof HTMLElement && target.matches(links)) return target;
@@ -47,6 +48,7 @@ function scrollToHeading(editor: HTMLElement, anchor: string): void {
   }
 }
 
+/** Escapes a value for a double-quoted HTML attribute. */
 const attribute = (value: string) => value.replaceAll("&", "&amp;").replaceAll('"', "&quot;");
 
 // ----- reading linked files through the extension (hover preview, link completion) -----
@@ -59,6 +61,7 @@ onHostMessage((message) => {
   pending.delete(message.id);
 });
 
+/** Reads a linked Markdown file (relative to the document) through the extension. */
 export const readLinked = (href: string) =>
   new Promise<LinkedFile>((resolve) => {
     const id = nextRequest++;
@@ -66,6 +69,7 @@ export const readLinked = (href: string) =>
     postToHost({ type: "read-markdown", id, href });
   });
 
+/** Ctrl/Cmd+click on links and the hover preview of linked Markdown files. */
 export function setupLinks(editor: HTMLElement): void {
   // ----- Ctrl/Cmd + click -----
 
@@ -177,6 +181,7 @@ html, body { margin: 0; }
 </html>`;
   }
 
+  /** Places the popup next to the link. */
   function position(link: HTMLElement): void {
     const anchor = link.getClientRects()[0] ?? link.getBoundingClientRect();
     popup.style.maxHeight = "";
@@ -195,6 +200,7 @@ html, body { margin: 0; }
     popup.style.left = `${left}px`;
   }
 
+  /** Loads and shows the preview of `link`'s file; `request` drops answers to older hovers. */
   async function show(link: HTMLElement): Promise<void> {
     const href = link.dataset.href ?? "";
     const token = ++request;
@@ -216,6 +222,7 @@ html, body { margin: 0; }
     position(link);
   }
 
+  /** Closes the popup; answers still on their way are dropped. */
   function hide(): void {
     request++;
     current = null;
@@ -223,6 +230,7 @@ html, body { margin: 0; }
     frame.srcdoc = "";
   }
 
+  /** Closes after a pause, so the pointer can move from the link onto the popup. */
   function hideLater(): void {
     window.clearTimeout(hideTimer);
     hideTimer = window.setTimeout(hide, delays.linkPreviewHide);

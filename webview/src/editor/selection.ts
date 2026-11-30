@@ -1,12 +1,18 @@
+// Selection <-> source offsets. The editor's text is exactly the Markdown source, so an offset is
+// the number of characters in front of a point. Caret placeholders (editor.ts) don't count.
+
+/** The caret placeholder `node` is in, if any. */
 function caretPlaceholder(node: Node): HTMLElement | null {
   const element = node instanceof Element ? node : node.parentElement;
   return element?.closest<HTMLElement>("[data-caret-placeholder]") ?? null;
 }
 
+/** Whether `node` is (inside) a caret placeholder. */
 function isCaretPlaceholder(node: Node) {
   return Boolean(caretPlaceholder(node));
 }
 
+/** The Markdown source: all text in the editor. */
 export function readEditorText(editor: HTMLElement) {
   const walker = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT);
   let source = "";
@@ -16,6 +22,7 @@ export function readEditorText(editor: HTMLElement) {
   return source;
 }
 
+/** The selection as source offsets; null when it is not inside the editor. */
 export function readSelection(editor: HTMLElement) {
   const selection = window.getSelection();
   if (
@@ -25,6 +32,7 @@ export function readSelection(editor: HTMLElement) {
     !editor.contains(selection.focusNode)
   )
     return null;
+  // Characters in front of (node, offset); inside a placeholder, the offset it stands for.
   function offset(node: Node, offset: number) {
     const placeholderOffset = caretPlaceholder(node)?.dataset.caretOffset;
     if (placeholderOffset !== undefined) return Number(placeholderOffset);
@@ -44,7 +52,12 @@ export function readSelection(editor: HTMLElement) {
   };
 }
 
+/**
+ * Sets the selection to source offsets (after a re-render). An offset between two text nodes goes
+ * to the start of the next one, unless that one starts a new line.
+ */
 export function restoreSelection(editor: HTMLElement, saved: { anchor: number; focus: number }) {
+  // Source offset -> DOM position (text node and offset in it).
   function position(offset: number): [Node, number] {
     const walker = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT);
     const nodes: Text[] = [];
@@ -82,6 +95,10 @@ export function restoreSelection(editor: HTMLElement, saved: { anchor: number; f
   window.getSelection()?.setBaseAndExtent(anchor[0], anchor[1], focus[0], focus[1]);
 }
 
+/**
+ * Marks with `data-active` what shows its source: the elements around the caret and every marker
+ * on the caret's line. CSS hides the markers and shows previews everywhere else.
+ */
 export function revealSyntax(editor: HTMLElement) {
   const active = new Set<HTMLElement>();
   const selection = window.getSelection();
