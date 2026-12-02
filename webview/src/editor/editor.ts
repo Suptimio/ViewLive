@@ -97,8 +97,19 @@ export function createEditor(editor: HTMLElement, markdown: Markdown): EditorCon
         remaining -= node.length;
         continue;
       }
-      const before = remaining === node.length ? node.nextSibling : node.splitText(remaining);
-      node.parentNode?.insertBefore(placeholder, before);
+      // At a line start: after the elements that end with that line break, or a code block (its
+      // node includes the "\n" after the closing fence) would grow by the empty line. Elements
+      // without text after it (empty indentation inside lists) don't count.
+      let end: Node = node;
+      const textFollows = (from: Node) => {
+        for (let next = from.nextSibling; next; next = next.nextSibling) if (next.textContent) return true;
+        return false;
+      };
+      if (remaining === node.length && node.data.endsWith("\n")) {
+        while (!textFollows(end) && end.parentNode && end.parentNode !== editor) end = end.parentNode;
+      }
+      const before = remaining === node.length ? end.nextSibling : node.splitText(remaining);
+      end.parentNode?.insertBefore(placeholder, before);
       return;
     }
     editor.append(placeholder);
@@ -472,6 +483,19 @@ export function createEditor(editor: HTMLElement, markdown: Markdown): EditorCon
       event.preventDefault();
     }
   });
+  // Copy and cut take the selected Markdown source only, not the text of previews (tables, math,
+  // HTML, alignment bars) that the browser would put in as well. Inside a table cell: as usual.
+  for (const type of ["copy", "cut"] as const) {
+    editor.addEventListener(type, (event: ClipboardEvent) => {
+      const selection = readSelection(editor);
+      if (!selection || selection.anchor === selection.focus || !event.clipboardData) return;
+      event.preventDefault();
+      const start = Math.min(selection.anchor, selection.focus);
+      const end = Math.max(selection.anchor, selection.focus);
+      event.clipboardData.setData("text/plain", readEditorText(editor).slice(start, end));
+      if (type === "cut") insertText("");
+    });
+  }
   // Only plain text is pasted: it becomes Markdown source as it is.
   editor.addEventListener("paste", (event: ClipboardEvent) => {
     event.preventDefault();

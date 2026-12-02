@@ -1,4 +1,4 @@
-/* Syntax colors for fenced code blocks (spans made by code.ts). */
+/* Syntax colors for fenced code blocks (spans made by highlight.ts). */
 .paper[data-theme="light"] {
   --code-comment: #6e7781;
   --code-keyword: #c2185b;

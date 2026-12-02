@@ -20,7 +20,7 @@ Use **Insert table** to add an empty table at the current selection (or at the e
 
 ## Code blocks
 
-Name the language after the opening fence to color keywords, strings, comments, numbers, functions and types (via [Prism](https://prismjs.com)):
+Name the language after the opening fence to color keywords, strings, comments, numbers, functions and types (via [Lezer](https://lezer.codemirror.net)):
 
 ````markdown
 ```ts

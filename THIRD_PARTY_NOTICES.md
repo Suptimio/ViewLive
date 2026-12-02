@@ -56,6 +56,27 @@ webview bundle. Versions are from `pnpm-lock.yaml`.
 | Package | Version | License | Project |
 | --- | --- | --- | --- |
 | `@babel/runtime` | 7.29.14 | MIT | [babel/babel](https://github.com/babel/babel) |
+| `@codemirror/lang-sql` | 6.10.0 | MIT | [codemirror/lang-sql](https://github.com/codemirror/lang-sql) |
+| `@codemirror/language` | 6.13.1 | MIT | [codemirror/language](https://github.com/codemirror/language) |
+| `@codemirror/legacy-modes` | 6.5.5 | MIT | [codemirror/legacy-modes](https://github.com/codemirror/legacy-modes) |
+| `@codemirror/state` | 6.7.6 | MIT | [codemirror/state](https://github.com/codemirror/state) |
+| `@codemirror/streamparser` | 6.0.0 | MIT | [codemirror/streamparser](https://code.haverbeke.berlin/codemirror/streamparser) |
+| `@codemirror/view` | 6.44.2 | MIT | [codemirror/view](https://github.com/codemirror/view) |
+| `@lezer/common` | 1.5.7 | MIT | [lezer-parser/common](https://github.com/lezer-parser/common) |
+| `@lezer/cpp` | 1.1.6 | MIT | [lezer-parser/cpp](https://github.com/lezer-parser/cpp) |
+| `@lezer/css` | 1.3.9 | MIT | [lezer-parser/css](https://github.com/lezer-parser/css) |
+| `@lezer/go` | 1.0.1 | MIT | [lezer-parser/go](https://github.com/lezer-parser/go) |
+| `@lezer/highlight` | 1.2.5 | MIT | [lezer-parser/highlight](https://github.com/lezer-parser/highlight) |
+| `@lezer/html` | 1.3.13 | MIT | [lezer-parser/html](https://github.com/lezer-parser/html) |
+| `@lezer/java` | 1.2.1 | MIT | [lezer-parser/java](https://github.com/lezer-parser/java) |
+| `@lezer/javascript` | 1.5.7 | MIT | [lezer-parser/javascript](https://github.com/lezer-parser/javascript) |
+| `@lezer/json` | 1.0.3 | MIT | [lezer-parser/json](https://github.com/lezer-parser/json) |
+| `@lezer/lr` | 1.4.13 | MIT | [lezer-parser/lr](https://github.com/lezer-parser/lr) |
+| `@lezer/python` | 1.1.20 | MIT | [lezer-parser/python](https://github.com/lezer-parser/python) |
+| `@lezer/rust` | 1.0.3 | MIT | [lezer-parser/rust](https://github.com/lezer-parser/rust) |
+| `@lezer/xml` | 1.0.6 | MIT | [lezer-parser/xml](https://github.com/lezer-parser/xml) |
+| `@lezer/yaml` | 1.0.4 | MIT | [lezer-parser/yaml](https://github.com/lezer-parser/yaml) |
+| `@marijn/find-cluster-break` | 1.0.4 | MIT | [marijnh/find-cluster-break](https://github.com/marijnh/find-cluster-break) |
 | `@types/pako` | 2.0.4 | MIT | [DefinitelyTyped](https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/pako) |
 | `@types/raf` | 3.4.3 | MIT | [DefinitelyTyped](https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/raf) |
 | `@types/trusted-types` | 2.0.7 | MIT | [DefinitelyTyped](https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/trusted-types) |
@@ -69,16 +90,17 @@ webview bundle. Versions are from `pnpm-lock.yaml`.
 | `iobuffer` | 5.4.0 | MIT | [image-js/iobuffer](https://github.com/image-js/iobuffer) |
 | `jspdf` | 3.0.4 | MIT | [parallax/jsPDF](https://github.com/parallax/jsPDF) |
 | `katex` (incl. its fonts) | 0.19.1 | MIT | [KaTeX/KaTeX](https://github.com/KaTeX/KaTeX) |
-| `prismjs` | 1.30.0 | MIT | [PrismJS/prism](https://github.com/PrismJS/prism) |
 | `performance-now` | 2.1.0 | MIT | [braveg1rl/performance-now](https://github.com/braveg1rl/performance-now) |
 | `pako` | 2.2.0 | MIT AND Zlib | [nodeca/pako](https://github.com/nodeca/pako) |
 | `raf` | 3.4.1 | MIT | [chrisdickinson/raf](https://github.com/chrisdickinson/raf) |
 | `regenerator-runtime` | 0.13.11 | MIT | [facebook/regenerator](https://github.com/facebook/regenerator) |
 | `rgbcolor` | 1.0.1 | MIT | [yetzt/node-rgbcolor](https://github.com/yetzt/node-rgbcolor) |
 | `stackblur-canvas` | 2.7.0 | MIT | [quasimondo/StackBlur](http://www.quasimondo.com/StackBlurForCanvas/StackBlurDemo.html) |
+| `style-mod` | 4.1.5 | MIT | [marijnh/style-mod](https://github.com/marijnh/style-mod) |
 | `svg-pathdata` | 6.0.3 | MIT | [nfroidure/svg-pathdata](https://github.com/nfroidure/svg-pathdata) |
 | `text-segmentation` | 1.0.3 | MIT | [niklasvh/text-segmentation](https://github.com/niklasvh/text-segmentation) |
 | `utrie` | 1.0.2 | MIT | [niklasvh/utrie](https://github.com/niklasvh/utrie) |
+| `w3c-keyname` | 2.2.8 | MIT | [marijnh/w3c-keyname](https://github.com/marijnh/w3c-keyname) |
 | `DOMPurify` | 3.4.18 | MPL-2.0 OR Apache-2.0 | [cure53/DOMPurify](https://github.com/cure53/DOMPurify) |
 
 ### MIT-licensed packages
@@ -86,6 +108,13 @@ webview bundle. Versions are from `pnpm-lock.yaml`.
 Copyright notices for the packages above:
 
 - `@babel/runtime`: Copyright (c) 2014-present Sebastian McKenzie and other contributors.
+- `@codemirror/lang-sql`, `@codemirror/language`, `@codemirror/legacy-modes`, `@codemirror/state`, `@codemirror/streamparser`, `@codemirror/view`: Copyright (C) 2018-2021 by Marijn Haverbeke and others.
+- `@lezer/common`, `@lezer/css`, `@lezer/highlight`, `@lezer/html`, `@lezer/javascript`, `@lezer/lr`, `@lezer/rust`, `@lezer/xml`, `style-mod`: Copyright (C) 2018 by Marijn Haverbeke and others.
+- `@lezer/cpp`, `@lezer/go`, `@lezer/java`, `@lezer/python`: Copyright (C) 2020 by Marijn Haverbeke and others.
+- `@lezer/json`: Copyright (C) 2020 by Marijn Haverbeke, Arun Srinivasan and others.
+- `@lezer/yaml`: Copyright (C) 2024 by Marijn Haverbeke and others.
+- `@marijn/find-cluster-break`: Copyright (C) 2024 by Marijn Haverbeke.
+- `w3c-keyname`: Copyright (C) 2016 by Marijn Haverbeke and others.
 - `@types/pako`, `@types/raf`, `@types/trusted-types`: Copyright (c) Microsoft Corporation.
 - `base64-arraybuffer`: Copyright (c) 2012 Niklas von Hertzen.
 - `canvg`: Copyright (c) 2010-present Gabe Lerner.
@@ -95,7 +124,6 @@ Copyright notices for the packages above:
 - `fflate`: Copyright (c) 2026 Arjun Barrett.
 - `html2canvas`: Copyright (c) 2012 Niklas von Hertzen.
 - `jspdf`: Copyright (c) 2010-2025 James Hall; Copyright (c) 2015-2025 yWorks GmbH.
-- `prismjs`: Copyright (c) 2012 Lea Verou.
 - `performance-now`: Copyright (c) 2013 Braveg1rl.
 - `raf`: Copyright (c) 2013 Chris Dickinson.
 - `regenerator-runtime`: Copyright (c) 2014-present Facebook, Inc.

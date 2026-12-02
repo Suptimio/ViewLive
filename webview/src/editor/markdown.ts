@@ -4,7 +4,7 @@
 // (images, tables, raw HTML, math) gets a `preview` drawn over its source (preview.ts).
 import { Edit, Language, Parser, type Node, type Range, type Tree } from "web-tree-sitter";
 import runtimeUrl from "web-tree-sitter/web-tree-sitter.wasm?url";
-import { highlightCode } from "./code";
+import { highlightCode } from "./highlight";
 import { footnoteKey, scanFootnotes } from "./footnotes";
 import { findMath } from "./math";
 import type { VNode } from "./vdom";
@@ -733,7 +733,7 @@ export async function createMarkdown() {
       }
       // The parser's own math ignores the "$" rules ("10$ und 20$"): plain text, math.ts finds it.
       if (node.type === "latex_block") return source.slice(node.startIndex, node.endIndex);
-      // Code of a fenced block: colored by its language ("```ts"), see code.ts.
+      // Code of a fenced block: colored by its language ("```ts"), see highlight.ts.
       if (node.type === "code_fence_content") {
         const info = node.parent?.namedChildren.find((child) => child.type === "info_string");
         const language = info?.text.trim().split(/\s+/)[0];
