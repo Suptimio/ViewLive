@@ -2,6 +2,11 @@
 import "./code.css";
 import { icons } from "../icons";
 
+/** The language of a fenced code block: the first word after its opening fence ("```python"). */
+export function codeLanguage(block: Element): string {
+  return /(?:`{3,}|~{3,})[ \t]*([^\s`{]*)/.exec(block.textContent ?? "")?.[1] ?? "";
+}
+
 /**
  * On a hovered code block: its language small at the top left and a copy button at the top right.
  * Both live outside the editable text (like html-pen.ts), so they never end up in the Markdown.
@@ -36,8 +41,7 @@ export function setupCodeTools(editor: HTMLElement, paper: HTMLElement): void {
     tools.style.top = `${box.top}px`;
     tools.style.left = `${box.left}px`;
     tools.style.width = `${box.width}px`;
-    // The opening line "```python": its first word after the fence.
-    label.textContent = /(?:`{3,}|~{3,})[ \t]*([^\s`{]*)/.exec(block.textContent ?? "")?.[1] ?? "";
+    label.textContent = codeLanguage(block);
     // While a fence line shows its source, the label would cover it.
     label.hidden = !label.textContent || block.querySelector(":scope > [data-active]") !== null;
     tools.hidden = false;

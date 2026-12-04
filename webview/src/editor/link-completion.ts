@@ -2,7 +2,8 @@
 // that file (or of this document for a bare "#"). Arrows choose, Tab/Enter insert, Escape closes.
 import type { EditorContext } from "../actions/types";
 import { onHostMessage, postToHost } from "../host/host";
-import { readLinked, slug } from "./links";
+import { slug } from "./anchors";
+import { readLinked } from "./links";
 
 /** `headings`: a Markdown file; choosing it goes on with its headings. */
 type Item = { label: string; detail: string; insert: string; headings: boolean };

@@ -1,9 +1,10 @@
 // Links in the document: Ctrl/Cmd+click opens the target (via the extension), hovering a link to
 // another Markdown file shows a small rendered paper preview of that file.
 import { delays } from "../delays";
-import { cloneForExport } from "../host/exporter";
 import { onHostMessage, postToHost } from "../host/host";
+import { anchorOf, headingAnchors } from "./anchors";
 import { createMarkdown } from "./markdown";
+import { paperPage } from "./snapshot";
 import { patch } from "./vdom";
 
 /** Relative link to a Markdown file, optionally with #anchor or ?query. */
@@ -25,31 +26,10 @@ function linkAt(event: Event): HTMLElement | null {
   return null;
 }
 
-/** GitHub's heading anchor: lower case, punctuation dropped, spaces as "-". */
-export const slug = (text: string) =>
-  text.trim().toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, "").replace(/\s/g, "-");
-
-/** Scrolls to the heading a "#anchor" link points to (repeated titles get "-1", "-2", like on GitHub). */
+/** Scrolls to the heading a "#anchor" link points to. */
 function scrollToHeading(editor: HTMLElement, anchor: string): void {
-  const counts = new Map<string, number>();
-  for (const heading of editor.querySelectorAll<HTMLElement>('[data-syntax="atx_heading"], [data-syntax="setext_heading"]')) {
-    let text = "";
-    const walker = document.createTreeWalker(heading, NodeFilter.SHOW_TEXT);
-    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-      if (!node.parentElement?.closest('[data-syntax="marker"], [data-syntax="setext_underline"]')) text += node.textContent;
-    }
-    const base = slug(text);
-    const count = counts.get(base) ?? 0;
-    counts.set(base, count + 1);
-    if ((count ? `${base}-${count}` : base) === anchor) {
-      heading.scrollIntoView({ block: "start" });
-      return;
-    }
-  }
+  headingAnchors(editor).find(([, candidate]) => candidate === anchor)?.[0].scrollIntoView({ block: "start" });
 }
-
-/** Escapes a value for a double-quoted HTML attribute. */
-const attribute = (value: string) => value.replaceAll("&", "&amp;").replaceAll('"', "&quot;");
 
 // ----- reading linked files through the extension (hover preview, link completion) -----
 
@@ -89,13 +69,7 @@ export function setupLinks(editor: HTMLElement): void {
         return;
       }
       if (href.startsWith("#")) {
-        let anchor = href.slice(1);
-        try {
-          anchor = decodeURIComponent(anchor);
-        } catch {
-          // Keep the raw text when it is not valid percent-encoding.
-        }
-        scrollToHeading(editor, anchor.toLowerCase());
+        scrollToHeading(editor, anchorOf(href));
         return;
       }
       postToHost({ type: "open-link", href });
@@ -159,26 +133,7 @@ export function setupLinks(editor: HTMLElement): void {
     for (const details of container.querySelectorAll('[data-syntax="details"]')) {
       details.toggleAttribute("data-open", details.hasAttribute("data-default-open"));
     }
-    const shadowStyles = new Set<string>();
-    const clone = cloneForExport(container, shadowStyles);
-    if (!(clone instanceof HTMLElement)) return "";
-    // Table editing buttons are not part of the paper.
-    for (const button of clone.querySelectorAll(".table-add-column, .table-add-row, .table-remove-column, .table-remove-row")) {
-      button.remove();
-    }
-    const content = clone.innerHTML;
-    const theme = root.dataset.theme === "dark" ? "dark" : "light";
-    const css = [...[...document.head.querySelectorAll("style")].map((style) => style.textContent ?? ""), ...shadowStyles]
-      .join("\n")
-      .replaceAll("<", "\\3C ");
-    return `<!doctype html>
-<html lang="en" data-profile="${attribute(root.dataset.profile ?? "basic")}" data-theme="${theme}" style="${attribute(root.getAttribute("style") ?? "")}">
-<head><meta charset="UTF-8"><style>${css}
-html, body { margin: 0; }
-.paper { min-height: 100vh; }
-#editor { min-height: 0 !important; }</style></head>
-<body class="${attribute(document.body.className)}"><section class="paper" data-theme="${theme}"><div id="editor">${content}</div></section></body>
-</html>`;
+    return paperPage(container);
   }
 
   /** Places the popup next to the link. */

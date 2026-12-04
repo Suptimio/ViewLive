@@ -1,174 +1,23 @@
-// PDF export: a copy of the paper (shadow roots inlined) is drawn with html2canvas and placed on
-// one page as tall as the document with jsPDF. The PDF goes to the extension as base64, which
-// asks where to save it.
+// Export: the paper as a standalone HTML page (editor/snapshot.ts) goes to the extension, which
+// asks for a file and turns the page into the chosen format (PDF, HTML, see src/export/).
+import { paperPage } from "../editor/snapshot";
 
-/** Local images become data URLs: html2canvas can't draw images from the webview's resource origin. */
-async function embedLocalImages(paper: HTMLElement): Promise<void> {
-  const documentBase = document.documentElement.dataset.documentBase;
-  if (!documentBase) return;
-  const base = new URL(documentBase);
-
-  for (const image of paper.querySelectorAll<HTMLImageElement>("img")) {
-    const source = image.getAttribute("src");
-    if (!source) continue;
-    const url = new URL(source, base);
-    if (url.protocol !== base.protocol || url.host !== base.host) continue;
-
-    const response = await fetch(url);
-    if (!response.ok) {
-      throw new Error(`Could not load image for PDF export: ${url.pathname}`);
-    }
-    const blob = await response.blob();
-    image.src = await new Promise<string>((resolve, reject) => {
-      const reader = new FileReader();
-      reader.addEventListener("load", () => {
-        if (typeof reader.result === "string") resolve(reader.result);
-        else reject(new Error("Could not encode an image for PDF export."));
-      });
-      reader.addEventListener("error", () => reject(reader.error));
-      reader.readAsDataURL(blob);
-    });
-  }
-}
-
-/** Copy of `node` with shadow roots inlined (their CSS collected in `shadowStyles`) and editor-only bits removed. */
-export function cloneForExport(node: Node, shadowStyles: Set<string>): Node | undefined {
-  if (node instanceof Element) {
-    if (["SCRIPT", "IFRAME", "OBJECT", "EMBED"].includes(node.tagName)) return;
-    if (node.matches(".source, .edit-html, .line-hint, .html-line-edit, [data-caret-placeholder]")) return;
-
-    const clone = node.cloneNode(false) as Element;
-    clone.removeAttribute("data-active");
-    for (const attribute of [...clone.attributes]) {
-      if (attribute.name.toLowerCase().startsWith("on")) clone.removeAttribute(attribute.name);
-      if (
-        ["href", "src", "xlink:href"].includes(attribute.name.toLowerCase()) &&
-        /^\s*javascript:/i.test(attribute.value)
-      ) {
-        clone.removeAttribute(attribute.name);
-      }
-    }
-
-    const children = node.shadowRoot ? node.shadowRoot.childNodes : node.childNodes;
-    for (const child of children) {
-      if (child instanceof HTMLStyleElement) {
-        shadowStyles.add(
-          child.textContent?.replace(/:host\(([^)]+)\)/g, ".export-shadow-host$1")
-            .replaceAll(":host", ".export-shadow-host") ?? "",
-        );
-        continue;
-      }
-      const childClone = cloneForExport(child, shadowStyles);
-      if (childClone) clone.append(childClone);
-    }
-
-    if (node.shadowRoot) clone.classList.add("export-shadow-host");
-    return clone;
-  }
-
-  return node.cloneNode();
-}
-
-/** ArrayBuffer -> base64, in chunks (String.fromCharCode takes a limited number of arguments). */
-function encodeBase64(buffer: ArrayBuffer): string {
-  const bytes = new Uint8Array(buffer);
-  let binary = "";
-  const chunkSize = 0x8000;
-  for (let offset = 0; offset < bytes.length; offset += chunkSize) {
-    binary += String.fromCharCode(...bytes.subarray(offset, offset + chunkSize));
-  }
-  return btoa(binary);
-}
-
-/** Renders the paper into a one-page PDF and returns it as base64. */
-export async function createPdf(paper: HTMLElement): Promise<string> {
-  const [{ default: html2canvas }, { jsPDF }] = await Promise.all([
-    import("html2canvas"),
-    import("jspdf"),
-  ]);
-  const shadowStyles = new Set<string>();
-  const clone = cloneForExport(paper, shadowStyles);
-  if (!(clone instanceof HTMLElement)) {
-    throw new Error("Could not prepare the rendered Markdown for PDF export.");
-  }
-
-  const width = Math.ceil(paper.getBoundingClientRect().width);
-  if (!width) throw new Error("The rendered Markdown has no printable width.");
-
-  // The copy is laid out off-screen at the paper's width, with the shadow roots' CSS next to it.
-  const staging = document.createElement("div");
-  staging.style.cssText = `position:fixed;top:0;left:-100000px;z-index:-1;width:${width}px;overflow:visible;`;
-  for (const css of shadowStyles) {
-    const style = document.createElement("style");
-    style.textContent = css;
-    staging.append(style);
-  }
-  clone.style.width = `${width}px`;
-  clone.style.minHeight = "0";
-  clone.style.margin = "0";
-  // Borderless profiles paint the page with a huge paper-colored shadow; not wanted in the PDF.
-  clone.style.boxShadow = "none";
-  // Paper has no "click to expand": print every <details> block opened.
-  for (const details of clone.querySelectorAll('[data-syntax="details"]')) {
-    details.setAttribute("data-open", "");
-  }
-  clone.querySelector<HTMLElement>("#editor")?.style.setProperty("min-height", "0", "important");
-  staging.append(clone);
-  document.body.append(staging);
-
-  try {
-    await embedLocalImages(clone);
-    await document.fonts.ready;
-    const height = Math.ceil(clone.scrollHeight);
-    if (!height) throw new Error("The rendered Markdown has no printable height.");
-
-    // Twice the resolution, less for long documents: browsers limit a canvas' side and area.
-    const maxCanvasSide = 30000;
-    const maxCanvasArea = 40_000_000;
-    const scale = Math.min(
-      2,
-      maxCanvasSide / Math.max(width, height),
-      Math.sqrt(maxCanvasArea / (width * height)),
-    );
-    const canvas = await html2canvas(clone, {
-      backgroundColor: null,
-      scale,
-      logging: false,
-      width,
-      height,
-      windowWidth: width,
-      windowHeight: height,
-      scrollX: 0,
-      scrollY: 0,
-    });
-    // A PDF page side may be at most 14400 pt (1 px = 0.75 pt): very long documents shrink to fit.
-    const physicalScale = Math.min(1, 14000 / (Math.max(width, height) * 0.75));
-    const widthMm = (width * physicalScale * 25.4) / 96;
-    const heightMm = (height * physicalScale * 25.4) / 96;
-    const pdf = new jsPDF({
-      orientation: "portrait",
-      unit: "mm",
-      format: [widthMm, heightMm],
-      compress: true,
-    });
-    pdf.addImage(canvas, "PNG", 0, 0, widthMm, heightMm, undefined, "FAST");
-    return encodeBase64(pdf.output("arraybuffer"));
-  } finally {
-    staging.remove();
-  }
-}
-
-/** The "Export PDF" button; disabled while the PDF is being made. */
+/** The "Export" button; disabled while the page is being made. */
 export function setupExporter(
   button: HTMLButtonElement,
   paper: HTMLElement,
-  sendExport: (base64: string) => void,
+  sendExport: (html: string) => void,
   sendError: (message: string) => void,
 ): void {
   button.addEventListener("click", async () => {
     button.disabled = true;
     try {
-      sendExport(await createPdf(paper));
+      const editor = paper.querySelector<HTMLElement>("#editor");
+      if (!editor) throw new Error("There is no rendered Markdown to export.");
+      // Without focus the caret's line is rendered like every other line (editor.ts).
+      editor.blur();
+      const width = Math.ceil(paper.getBoundingClientRect().width);
+      sendExport(await paperPage(editor, { openDetails: true, standalone: { width } }));
     } catch (error) {
       sendError(error instanceof Error ? error.message : String(error));
     } finally {

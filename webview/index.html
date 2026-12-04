@@ -1,7 +1,7 @@
 <!doctype html>
 <!-- The webview page (built by Vite into dist/webview). src/extension.ts adds the base URI, the
      Content Security Policy, script nonces and the saved preferences when it loads the page.
-     Layout: the top bar (theme, PDF export, Styles panel) and the paper holding the editor. -->
+     Layout: the top bar (theme, export, Styles panel) and the paper holding the editor. -->
 <html lang="en">
 
 <head>
@@ -25,8 +25,8 @@
           </button>
         </div>
         <span class="toolbar-separator" aria-hidden="true"></span>
-        <button type="button" id="export-pdf" class="toolbar-button" title="Save the rendered Markdown as a PDF" data-icon="export">
-          <span>Export PDF</span>
+        <button type="button" id="export" class="toolbar-button" title="Save the rendered Markdown as PDF or HTML" data-icon="export">
+          <span>Export</span>
         </button>
         <div class="style-menu">
           <button

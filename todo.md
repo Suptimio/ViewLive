@@ -1,21 +1,21 @@
-- Summaries etc. fixing to be spread out before pdf print (export)
+- [x] Summaries etc. fixing to be spread out before pdf print (export)
 
-- Paragraph fix ( foot notes and qol)
+- [ ] Paragraph fix ( foot notes and qol)
 
-- implement language detect for grammar check
+- [ ] implement language detect for grammar check
 
-- vid/gif render in pdf by layering frames and cyceling through them
+- [ ] vid/gif render in pdf by layering frames and cyceling through them
 
-- qol detect lists etc. to autosort
+- [ ] qol detect lists etc. to autosort
 
-- fix templates /export template and when user inputs css
+- [ ] fix templates /export template and when user inputs css
 
-- document code
+- [ ] document code
 
-- update licence, readme and any other .md
+- [ ] update licence, readme and any other .md
 
-- test
+- [ ] test
 
-- publish
+- [ ] publish
 
-- wayland ( native linux -- possibly electron)
+- [ ] wayland ( native linux -- possibly electron)

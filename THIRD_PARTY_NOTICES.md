@@ -55,7 +55,6 @@ webview bundle. Versions are from `pnpm-lock.yaml`.
 
 | Package | Version | License | Project |
 | --- | --- | --- | --- |
-| `@babel/runtime` | 7.29.14 | MIT | [babel/babel](https://github.com/babel/babel) |
 | `@codemirror/lang-sql` | 6.10.0 | MIT | [codemirror/lang-sql](https://github.com/codemirror/lang-sql) |
 | `@codemirror/language` | 6.13.1 | MIT | [codemirror/language](https://github.com/codemirror/language) |
 | `@codemirror/legacy-modes` | 6.5.5 | MIT | [codemirror/legacy-modes](https://github.com/codemirror/legacy-modes) |
@@ -77,37 +76,50 @@ webview bundle. Versions are from `pnpm-lock.yaml`.
 | `@lezer/xml` | 1.0.6 | MIT | [lezer-parser/xml](https://github.com/lezer-parser/xml) |
 | `@lezer/yaml` | 1.0.4 | MIT | [lezer-parser/yaml](https://github.com/lezer-parser/yaml) |
 | `@marijn/find-cluster-break` | 1.0.4 | MIT | [marijnh/find-cluster-break](https://github.com/marijnh/find-cluster-break) |
-| `@types/pako` | 2.0.4 | MIT | [DefinitelyTyped](https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/pako) |
-| `@types/raf` | 3.4.3 | MIT | [DefinitelyTyped](https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/raf) |
-| `@types/trusted-types` | 2.0.7 | MIT | [DefinitelyTyped](https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/trusted-types) |
-| `base64-arraybuffer` | 1.0.2 | MIT | [niklasvh/base64-arraybuffer](https://github.com/niklasvh/base64-arraybuffer) |
-| `canvg` | 3.0.11 | MIT | [canvg/canvg](https://github.com/canvg/canvg) |
-| `core-js` | 3.51.0 | MIT | [zloirock/core-js](https://github.com/zloirock/core-js) |
-| `css-line-break` | 2.1.0 | MIT | [niklasvh/css-line-break](https://github.com/niklasvh/css-line-break) |
-| `fast-png` | 6.4.0 | MIT | [image-js/fast-png](https://github.com/image-js/fast-png) |
-| `fflate` | 0.8.3 | MIT | [101arrowz/fflate](https://github.com/101arrowz/fflate) |
-| `html2canvas` | 1.4.1 | MIT | [niklasvh/html2canvas](https://github.com/niklasvh/html2canvas) |
-| `iobuffer` | 5.4.0 | MIT | [image-js/iobuffer](https://github.com/image-js/iobuffer) |
-| `jspdf` | 3.0.4 | MIT | [parallax/jsPDF](https://github.com/parallax/jsPDF) |
 | `katex` (incl. its fonts) | 0.19.1 | MIT | [KaTeX/KaTeX](https://github.com/KaTeX/KaTeX) |
-| `performance-now` | 2.1.0 | MIT | [braveg1rl/performance-now](https://github.com/braveg1rl/performance-now) |
-| `pako` | 2.2.0 | MIT AND Zlib | [nodeca/pako](https://github.com/nodeca/pako) |
-| `raf` | 3.4.1 | MIT | [chrisdickinson/raf](https://github.com/chrisdickinson/raf) |
-| `regenerator-runtime` | 0.13.11 | MIT | [facebook/regenerator](https://github.com/facebook/regenerator) |
-| `rgbcolor` | 1.0.1 | MIT | [yetzt/node-rgbcolor](https://github.com/yetzt/node-rgbcolor) |
-| `stackblur-canvas` | 2.7.0 | MIT | [quasimondo/StackBlur](http://www.quasimondo.com/StackBlurForCanvas/StackBlurDemo.html) |
 | `style-mod` | 4.1.5 | MIT | [marijnh/style-mod](https://github.com/marijnh/style-mod) |
-| `svg-pathdata` | 6.0.3 | MIT | [nfroidure/svg-pathdata](https://github.com/nfroidure/svg-pathdata) |
-| `text-segmentation` | 1.0.3 | MIT | [niklasvh/text-segmentation](https://github.com/niklasvh/text-segmentation) |
-| `utrie` | 1.0.2 | MIT | [niklasvh/utrie](https://github.com/niklasvh/utrie) |
 | `w3c-keyname` | 2.2.8 | MIT | [marijnh/w3c-keyname](https://github.com/marijnh/w3c-keyname) |
-| `DOMPurify` | 3.4.18 | MPL-2.0 OR Apache-2.0 | [cure53/DOMPurify](https://github.com/cure53/DOMPurify) |
+
+## Bundled production dependencies of the extension
+
+The following packages are included directly or transitively in the extension
+bundle (`dist/extension.js`); they print the PDF export (see `src/export/`).
+Versions are from `pnpm-lock.yaml`.
+
+| Package | Version | License | Project |
+| --- | --- | --- | --- |
+| `puppeteer-core` | 26.0.0 | Apache-2.0 | [puppeteer/puppeteer](https://github.com/puppeteer/puppeteer) |
+| `@puppeteer/browsers` | 3.3.1 | Apache-2.0 | [puppeteer/puppeteer](https://github.com/puppeteer/puppeteer) |
+| `chromium-bidi` | 157.0.8090-0 | Apache-2.0 | [GoogleChromeLabs/chromium-bidi](https://github.com/GoogleChromeLabs/chromium-bidi) |
+| `webdriver-bidi-protocol` | 1.0.2 | Apache-2.0 | [GoogleChromeLabs/webdriver-bidi-protocol](https://github.com/GoogleChromeLabs/webdriver-bidi-protocol) |
+| `ansi-regex` | 6.6.0 | MIT | [chalk/ansi-regex](https://github.com/chalk/ansi-regex) |
+| `ansi-styles` | 6.2.3 | MIT | [chalk/ansi-styles](https://github.com/chalk/ansi-styles) |
+| `emoji-regex` | 10.6.0 | MIT | [mathiasbynens/emoji-regex](https://github.com/mathiasbynens/emoji-regex) |
+| `escalade` | 3.2.0 | MIT | [lukeed/escalade](https://github.com/lukeed/escalade) |
+| `get-east-asian-width` | 1.7.0 | MIT | [sindresorhus/get-east-asian-width](https://github.com/sindresorhus/get-east-asian-width) |
+| `mitt` | 3.0.1 | MIT | [developit/mitt](https://github.com/developit/mitt) |
+| `modern-tar` | 0.8.7 | MIT | [ayuhito/modern-tar](https://github.com/ayuhito/modern-tar) |
+| `string-width` | 8.3.0 | MIT | [sindresorhus/string-width](https://github.com/sindresorhus/string-width) |
+| `strip-ansi` | 7.2.0 | MIT | [chalk/strip-ansi](https://github.com/chalk/strip-ansi) |
+| `wrap-ansi` | 9.0.2 | MIT | [chalk/wrap-ansi](https://github.com/chalk/wrap-ansi) |
+| `ws` | 8.23.1 | MIT | [websockets/ws](https://github.com/websockets/ws) |
+| `yargs` | 18.2.0 | MIT | [yargs/yargs](https://github.com/yargs/yargs) |
+| `cliui` | 9.0.1 | ISC | [yargs/cliui](https://github.com/yargs/cliui) |
+| `get-caller-file` | 2.0.5 | ISC | [stefanpenner/get-caller-file](https://github.com/stefanpenner/get-caller-file) |
+| `y18n` | 5.0.8 | ISC | [yargs/y18n](https://github.com/yargs/y18n) |
+| `yargs-parser` | 22.0.0 | ISC | [yargs/yargs-parser](https://github.com/yargs/yargs-parser) |
 
 ### MIT-licensed packages
 
-Copyright notices for the packages above:
+Copyright notices for the MIT-licensed packages above:
 
-- `@babel/runtime`: Copyright (c) 2014-present Sebastian McKenzie and other contributors.
+- `ansi-regex`, `ansi-styles`, `get-east-asian-width`, `string-width`, `strip-ansi`, `wrap-ansi`: Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com).
+- `emoji-regex`: Copyright Mathias Bynens <https://mathiasbynens.be/>.
+- `escalade`: Copyright (c) Luke Edwards <luke.edwards05@gmail.com> (lukeed.com).
+- `mitt`: Copyright (c) 2021 Jason Miller.
+- `modern-tar`: Copyright (c) 2025 Ayuhito.
+- `ws`: Copyright (c) 2011 Einar Otto Stangvik <einaros@gmail.com>.
+- `yargs`: Copyright 2010 James Halliday (mail@substack.net); Modified work Copyright 2014 Contributors (ben@npmjs.com).
 - `@codemirror/lang-sql`, `@codemirror/language`, `@codemirror/legacy-modes`, `@codemirror/state`, `@codemirror/streamparser`, `@codemirror/view`: Copyright (C) 2018-2021 by Marijn Haverbeke and others.
 - `@lezer/common`, `@lezer/css`, `@lezer/highlight`, `@lezer/html`, `@lezer/javascript`, `@lezer/lr`, `@lezer/rust`, `@lezer/xml`, `style-mod`: Copyright (C) 2018 by Marijn Haverbeke and others.
 - `@lezer/cpp`, `@lezer/go`, `@lezer/java`, `@lezer/python`: Copyright (C) 2020 by Marijn Haverbeke and others.
@@ -115,23 +127,6 @@ Copyright notices for the packages above:
 - `@lezer/yaml`: Copyright (C) 2024 by Marijn Haverbeke and others.
 - `@marijn/find-cluster-break`: Copyright (C) 2024 by Marijn Haverbeke.
 - `w3c-keyname`: Copyright (C) 2016 by Marijn Haverbeke and others.
-- `@types/pako`, `@types/raf`, `@types/trusted-types`: Copyright (c) Microsoft Corporation.
-- `base64-arraybuffer`: Copyright (c) 2012 Niklas von Hertzen.
-- `canvg`: Copyright (c) 2010-present Gabe Lerner.
-- `core-js`: Copyright (c) 2013-2025 Denis Pushkarev; Copyright (c) 2025-2026 CoreJS Company.
-- `css-line-break`: Copyright (c) 2017 Niklas von Hertzen.
-- `fast-png`, `iobuffer`: Copyright (c) 2015 Michaël Zasso.
-- `fflate`: Copyright (c) 2026 Arjun Barrett.
-- `html2canvas`: Copyright (c) 2012 Niklas von Hertzen.
-- `jspdf`: Copyright (c) 2010-2025 James Hall; Copyright (c) 2015-2025 yWorks GmbH.
-- `performance-now`: Copyright (c) 2013 Braveg1rl.
-- `raf`: Copyright (c) 2013 Chris Dickinson.
-- `regenerator-runtime`: Copyright (c) 2014-present Facebook, Inc.
-- `rgbcolor`: Copyright (c) 2016 Stoyan Stefanov.
-- `stackblur-canvas`: Copyright (c) 2010 Mario Klingemann.
-- `svg-pathdata`: Copyright (c) 2017 Nicolas Froidure.
-- `text-segmentation`, `utrie`: Copyright (c) 2021 Niklas von Hertzen.
-- `pako`: Copyright (c) 2014-2017 Vitaly Puzrin and Andrei Tuputcyn.
 
 Each package listed above is licensed under the MIT License, except where
 another license is also listed. The following MIT terms apply:
@@ -156,34 +151,34 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-### pako Zlib license
+### ISC-licensed packages
 
-`pako` also includes code under the following Zlib license:
+- `cliui`, `y18n`: Copyright (c) 2015, Contributors.
+- `get-caller-file`: Copyright 2018 Stefan Penner.
+- `yargs-parser`: Copyright (c) 2016, Contributors.
 
-Copyright (C) 1995-2022 Jean-loup Gailly and Mark Adler
+ISC License
 
-This software is provided 'as-is', without any express or implied warranty. In
-no event will the authors be held liable for any damages arising from the use
-of this software.
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
 
-Permission is granted to anyone to use this software for any purpose, including
-commercial applications, and to alter it and redistribute it freely, subject
-to the following restrictions:
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH
+REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND
+FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,
+INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS
+OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER
+TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
+THIS SOFTWARE.
 
-1. The origin of this software must not be misrepresented; you must not claim
-   that you wrote the original software. If you use this software in a product,
-   an acknowledgment in the product documentation would be appreciated but is
-   not required.
-2. Altered source versions must be plainly marked as such, and must not be
-   misrepresented as being the original software.
-3. This notice may not be removed or altered from any source distribution.
+### Apache License 2.0
 
-### DOMPurify license
+- `puppeteer-core`, `@puppeteer/browsers`: Copyright 2017 Google Inc.
+- `chromium-bidi`: Copyright 2022 Google LLC.
+- `webdriver-bidi-protocol`: Copyright 2024 Google Inc.
 
-DOMPurify is offered under **either** the Mozilla Public License 2.0 or the
-Apache License 2.0. This distribution uses the Apache License 2.0 option.
-
-DOMPurify 3.4.18: (c) Cure53 and other contributors.
+These packages are licensed under the Apache License 2.0; none of them ships a
+NOTICE file. The license terms:
 
 Apache License
 Version 2.0, January 2004

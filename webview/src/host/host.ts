@@ -20,7 +20,7 @@ export type ExtensionMessage =
   | EditMessage
   | { type: "ready" }
   | { type: "error"; message: string }
-  | { type: "export"; pdf: string }
+  | { type: "export"; html: string }
   | { type: "export-error"; message: string }
   | { type: "preferences"; preferences: Preferences }
   | { type: "open-link"; href: string }

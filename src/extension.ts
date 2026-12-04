@@ -1,16 +1,17 @@
 // Extension side of ViewLive: opens .md files in the ViewLive webview (webview/), keeps the
 // TextDocument and the webview in sync and answers the webview's requests (links, file lists,
-// PDF saving, preferences, custom stylesheets).
+// export, preferences, custom stylesheets).
 import * as path from "node:path";
 import { readFile } from "node:fs/promises";
 import * as vscode from "vscode";
+import { exportDocument } from "./export/exporter";
 
 /** Messages from the webview (mirrors `ExtensionMessage` in webview/src/host/host.ts). */
 type WebviewMessage =
   | { type: "ready" }
   | { type: "error"; message: string }
   | { type: "edit"; previousText: string; text: string }
-  | { type: "export"; pdf: string }
+  | { type: "export"; html: string }
   | { type: "export-error"; message: string }
   | { type: "preferences"; preferences: Preferences }
   | { type: "open-link"; href: string }
@@ -160,9 +161,9 @@ class MarkdownEditorProvider implements vscode.CustomTextEditorProvider {
           void vscode.window.showErrorMessage(`ViewLive could not prepare the export: ${message.message}`);
           return;
         }
-        if (message.type === "export") {
-          void this.savePdfExport(state, message.pdf).catch((error: unknown) => {
-            const detail = `ViewLive could not save the PDF: ${String(error)}`;
+        if (message.type === "export" && typeof message.html === "string") {
+          void exportDocument(this.context, state.document, message.html).catch((error: unknown) => {
+            const detail = `ViewLive could not export: ${String(error)}`;
             console.error(detail);
             void vscode.window.showErrorMessage(detail);
           });
@@ -306,33 +307,6 @@ class MarkdownEditorProvider implements vscode.CustomTextEditorProvider {
       .filter((uri) => uri.toString() !== state.document.uri.toString())
       .map((uri) => path.relative(directory, uri.fsPath).split(path.sep).join("/"));
     await state.panel.webview.postMessage({ type: "files", files });
-  }
-
-  /** Asks where to save the PDF the webview generated (base64) and writes it there. */
-  private async savePdfExport(state: EditorState, base64: string): Promise<void> {
-    if (typeof base64 !== "string" || !base64.trim()) {
-      throw new Error("The generated PDF is empty.");
-    }
-
-    const baseName =
-      path
-        .basename(state.document.fileName, path.extname(state.document.fileName))
-        .replace(/[<>:"/\\|?*\x00-\x1f]/g, "-") || "markdown";
-    const exportUri = await vscode.window.showSaveDialog({
-      title: "Save rendered Markdown as PDF",
-      defaultUri: vscode.Uri.file(path.join(path.dirname(state.document.fileName), `${baseName}.pdf`)),
-      filters: { "PDF document": ["pdf"] },
-    });
-    if (!exportUri) {
-      return;
-    }
-
-    const pdf = Buffer.from(base64, "base64");
-    if (pdf.subarray(0, 5).toString("ascii") !== "%PDF-") {
-      throw new Error("The generated file is not a valid PDF.");
-    }
-    await vscode.workspace.fs.writeFile(exportUri, pdf);
-    void vscode.window.showInformationMessage(`PDF saved to ${exportUri.fsPath}.`);
   }
 
   /**

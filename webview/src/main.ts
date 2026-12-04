@@ -3,7 +3,7 @@
 //   actions/  editor actions offered in the tool bubble (table, list sorting)
 //   paper/    how the document looks: base + syntax CSS, render profiles, light/dark theme
 //   ui/       everything around the paper: top bar, tool bubble, styles panel (ui.css)
-//   host/     talking to the extension: messages, saved preferences, PDF export
+//   host/     talking to the extension: messages, saved preferences, export
 //   icons/    every UI icon as its own .svg file
 import { listActions } from "./actions/list";
 import { insertTableAction } from "./actions/table";
@@ -49,9 +49,9 @@ onHostMessage((message) => {
 });
 
 setupExporter(
-  byId<HTMLButtonElement>("export-pdf"),
+  byId<HTMLButtonElement>("export"),
   byId("paper"),
-  (pdf) => postToHost({ type: "export", pdf }),
+  (html) => postToHost({ type: "export", html }),
   (message) => postToHost({ type: "export-error", message }),
 );
 

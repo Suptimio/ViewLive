@@ -302,7 +302,6 @@
   transition: border-color 150ms ease;
 }
 
-/* No color-mix() here: the PDF exporter (html2canvas) cannot parse it. */
 [data-syntax="details"][data-open]::before,
 [data-syntax="details"]:hover::before {
   border-color: var(--accent);
@@ -317,8 +316,7 @@
   font-weight: 600;
 }
 
-/* The chevron, drawn in the summary's left padding; pressing it toggles the block.
-   Drawn with two borders (no SVG mask): the PDF exporter cannot render CSS masks. */
+/* The chevron, drawn in the summary's left padding; pressing it toggles the block. */
 [data-syntax="details_summary"]::before {
   position: absolute;
   top: calc(0.5lh - 4px);

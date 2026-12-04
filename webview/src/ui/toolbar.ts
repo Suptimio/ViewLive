@@ -1,4 +1,4 @@
-// Top bar: auto-hiding header with the theme switch, PDF export and the styles menu toggle.
+// Top bar: auto-hiding header with the theme switch, export and the styles menu toggle.
 import { getTheme, isThemeMode, onThemeChange, setTheme, type ThemeMode } from "../paper/theme";
 import { delays } from "../delays";
 import { query } from "./dom";

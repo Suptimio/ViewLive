@@ -62,17 +62,17 @@
     "test": "vscode-test"
   },
   "devDependencies": {
-    "@types/vscode": "^1.145.0",
     "@types/mocha": "^10.0.10",
     "@types/node": "24.x",
-    "typescript-eslint": "^8.61.1",
-    "eslint": "^10.5.0",
+    "@types/vscode": "^1.145.0",
+    "@vscode/test-cli": "^0.0.15",
+    "@vscode/test-electron": "^3.0.0",
     "esbuild": "^0.28.1",
-    "vite": "^8.3.5",
+    "eslint": "^10.5.0",
     "npm-run-all": "^4.1.5",
     "typescript": "^6.0.3",
-    "@vscode/test-cli": "^0.0.15",
-    "@vscode/test-electron": "^3.0.0"
+    "typescript-eslint": "^8.61.1",
+    "vite": "^8.3.5"
   },
   "dependencies": {
     "@codemirror/lang-sql": "^6.10.0",
@@ -91,9 +91,9 @@
     "@lezer/rust": "^1.0.3",
     "@lezer/xml": "^1.0.6",
     "@lezer/yaml": "^1.0.4",
-    "html2canvas": "^1.4.1",
-    "jspdf": "^3.0.1",
+    "@puppeteer/browsers": "^3.3.1",
     "katex": "^0.19.1",
+    "puppeteer-core": "^26.0.0",
     "web-tree-sitter": "0.27.1"
   },
   "overrides": {
