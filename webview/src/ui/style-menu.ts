@@ -124,6 +124,19 @@ export type StyleMenu = {
   setExternalStylesheets(stylesheets: Stylesheet[]): void;
 };
 
+/** The innermost element of the editor at the top edge of the window. */
+function topElement(): Element {
+  let element: Element = byId("editor");
+  for (;;) {
+    const child = [...element.children].find((candidate) => {
+      const box = candidate.getBoundingClientRect();
+      return box.height > 0 && box.bottom > 0;
+    });
+    if (!child) return element;
+    element = child;
+  }
+}
+
 /**
  * Wires the Styles panel. A profile button selects a built-in profile; "Apply to paper" uses the
  * CSS editor's text instead (until a profile is chosen or the preset restored).
@@ -311,6 +324,9 @@ export function setupStyleMenu(
     button.addEventListener("focus", () => openPreview(button, profile));
     button.addEventListener("blur", closePreviewLater);
     button.addEventListener("click", () => {
+      // Profiles space the text differently: the text at the top of the window stays there.
+      const anchor = topElement();
+      const anchorTop = anchor.getBoundingClientRect().top;
       setRenderProfile(profile);
       activeProfile = profile;
       previewProfile = profile;
@@ -320,6 +336,7 @@ export function setupStyleMenu(
       hooks.onChange();
       updateProfileButtons();
       refreshPreview();
+      window.scrollBy(0, anchor.getBoundingClientRect().top - anchorTop);
       status.textContent = "Built-in profile selected. Custom CSS is inactive.";
     });
   }

@@ -289,7 +289,10 @@ export async function createMarkdown() {
         if (lineEnding && !(typeof rendered === "string" && rendered.endsWith("\n"))) {
           result.push(source.slice(child.endIndex - lineEnding, child.endIndex));
         }
-        offset = Math.max(child.endIndex, coveredUntil);
+        offset =
+          typeof rendered !== "string" && rendered.type === "html_block" && rendered.preview
+            ? coveredUntil
+            : Math.max(child.endIndex, coveredUntil);
       }
       if (offset < node.endIndex) result.push(source.slice(offset, node.endIndex));
       return result;
@@ -447,8 +450,11 @@ export async function createMarkdown() {
       // A span of `type` holding source[from, to), or nothing when that is empty.
       const part = (type: string, from: number, to: number): VNode[] =>
         to > from ? [{ type, children: [source.slice(from, to)] }] : [];
+      // The line break after </details> is hidden with it: as text after the block it would show
+      // an empty line that is no source line (a click there put the caret at </details>).
+      const blockEnd = end + (source.slice(end).match(/^[ \t]*\r?\n/)?.[0].length ?? 0);
       return {
-        end,
+        end: blockEnd,
         node: {
           type: "details",
           open: /\sopen\b/i.test(openTag[0]),
@@ -464,7 +470,7 @@ export async function createMarkdown() {
               ],
             },
             { type: "details_body", children: body },
-            ...part("details_marker", bodyEnd, end),
+            ...part("details_marker", bodyEnd, blockEnd),
           ],
         },
       };
@@ -512,8 +518,9 @@ export async function createMarkdown() {
       }
       if (node.type === "html_block") {
         const end = Math.max(node.endIndex, htmlEnd(source, node.startIndex) ?? node.endIndex);
-        const html = source.slice(node.startIndex, end);
-        coveredUntil = end;
+        // The blank lines that end the block stay text after it (children()), as after a paragraph.
+        const html = source.slice(node.startIndex, end).replace(/(?<=\n)(?:[ \t]*\r?\n)+$/, "");
+        coveredUntil = node.startIndex + html.length;
         return {
           type: node.type,
           children: [html],

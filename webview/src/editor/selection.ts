@@ -22,6 +22,21 @@ export function readEditorText(editor: HTMLElement) {
   return source;
 }
 
+/** Source offset of the DOM point (node, offset); inside a placeholder, the offset it stands for. */
+export function sourceOffset(editor: HTMLElement, node: Node, offset: number) {
+  const placeholderOffset = caretPlaceholder(node)?.dataset.caretOffset;
+  if (placeholderOffset !== undefined) return Number(placeholderOffset);
+  const range = document.createRange();
+  range.selectNodeContents(editor);
+  range.setEnd(node, offset);
+  const walker = document.createTreeWalker(range.cloneContents(), NodeFilter.SHOW_TEXT);
+  let total = 0;
+  for (let text = walker.nextNode(); text; text = walker.nextNode()) {
+    if (!isCaretPlaceholder(text)) total += text.textContent?.length ?? 0;
+  }
+  return total;
+}
+
 /** The selection as source offsets; null when it is not inside the editor. */
 export function readSelection(editor: HTMLElement) {
   const selection = window.getSelection();
@@ -32,23 +47,9 @@ export function readSelection(editor: HTMLElement) {
     !editor.contains(selection.focusNode)
   )
     return null;
-  // Characters in front of (node, offset); inside a placeholder, the offset it stands for.
-  function offset(node: Node, offset: number) {
-    const placeholderOffset = caretPlaceholder(node)?.dataset.caretOffset;
-    if (placeholderOffset !== undefined) return Number(placeholderOffset);
-    const range = document.createRange();
-    range.selectNodeContents(editor);
-    range.setEnd(node, offset);
-    const walker = document.createTreeWalker(range.cloneContents(), NodeFilter.SHOW_TEXT);
-    let total = 0;
-    for (let text = walker.nextNode(); text; text = walker.nextNode()) {
-      if (!isCaretPlaceholder(text)) total += text.textContent?.length ?? 0;
-    }
-    return total;
-  }
   return {
-    anchor: offset(selection.anchorNode, selection.anchorOffset),
-    focus: offset(selection.focusNode, selection.focusOffset),
+    anchor: sourceOffset(editor, selection.anchorNode, selection.anchorOffset),
+    focus: sourceOffset(editor, selection.focusNode, selection.focusOffset),
   };
 }
 

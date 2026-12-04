@@ -86,6 +86,11 @@
   display: block;
 }
 
+/* Its rendered HTML is a block: an inline host would leave an empty line above it. */
+[data-syntax="html_block"][data-preview] {
+  display: block;
+}
+
 [data-syntax="thematic_break"]::after {
   position: absolute;
   top: 50%;

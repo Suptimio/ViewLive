@@ -1,7 +1,7 @@
 // The Markdown editor core: renders the source with tree-sitter, maps DOM edits back to the
 // Markdown text and keeps the extension host's document in sync.
 import { postToHost, onHostMessage, showFatalError, type EditMessage } from "../host/host";
-import { readEditorText, readSelection, restoreSelection, revealSyntax } from "./selection";
+import { readEditorText, readSelection, restoreSelection, revealSyntax, sourceOffset } from "./selection";
 import { patch } from "./vdom";
 import { setupDetails } from "./details";
 import { editTable, type TableEdit } from "../actions/table";
@@ -592,6 +592,22 @@ export function createEditor(editor: HTMLElement, markdown: Markdown): EditorCon
     const source = currentSource;
     if (!/^\[[ xX]\]$/.test(source.slice(start, start + 3))) return;
     localChange(source.slice(0, start) + (checked ? "[ ]" : "[x]") + source.slice(start + 3));
+  });
+  // Chromium moves a click on an empty line between two blocks (after a code block or <details>)
+  // to the start of the next block: the caret goes to the clicked empty line instead.
+  editor.addEventListener("click", (event) => {
+    const selection = window.getSelection();
+    const hit = document.caretRangeFromPoint(event.clientX, event.clientY);
+    if (event.detail !== 1 || !selection?.isCollapsed || !hit || !editor.contains(hit.startContainer)) return;
+    const clicked = sourceOffset(editor, hit.startContainer, hit.startOffset);
+    const lineStart = currentSource.lastIndexOf("\n", clicked - 1) + 1;
+    const lineBreak = currentSource.indexOf("\n", clicked);
+    const lineEnd = lineBreak === -1 ? currentSource.length : lineBreak;
+    const caret = readSelection(editor)?.focus;
+    if (currentSource.slice(lineStart, lineEnd).trim() || (caret !== undefined && caret >= lineStart && caret <= lineEnd)) return;
+    removeCaretPlaceholders();
+    ensureCaretPlaceholder(currentSource, lineStart);
+    restoreSelection(editor, { anchor: lineStart, focus: lineStart });
   });
   document.addEventListener("selectionchange", syncActiveLine);
   editor.addEventListener("focus", syncActiveLine);
