@@ -1,0 +1,465 @@
+/* How each Markdown element looks, matched by the editor's data-syntax attributes (tree-sitter
+   node types, see editor/markdown.ts). Markers are hidden unless their line is being edited. */
+[data-syntax="atx_heading"],
+[data-syntax="setext_heading"] {
+  font-weight: 650;
+  color: var(--heading);
+}
+
+[data-syntax="atx_heading"][data-level="1"],
+[data-syntax="setext_heading"][data-level="1"] {
+  font-size: 2em;
+  line-height: 1.3;
+}
+
+[data-syntax="atx_heading"][data-level="2"],
+[data-syntax="setext_heading"][data-level="2"] {
+  font-size: 1.5em;
+  line-height: 1.4;
+}
+
+[data-syntax="atx_heading"][data-level="3"] {
+  font-size: 1.25em;
+  line-height: 1.5;
+}
+
+[data-syntax="atx_heading"][data-level="4"] {
+  font-size: 1.1em;
+}
+
+[data-syntax="atx_heading"][data-level="5"] {
+  font-size: 1em;
+}
+
+[data-syntax="atx_heading"][data-level="6"] {
+  font-size: 0.9em;
+}
+
+[data-syntax="strong_emphasis"] {
+  font-weight: 700;
+  color: var(--heading);
+}
+
+[data-syntax="emphasis"] {
+  font-style: italic;
+}
+
+[data-syntax="strikethrough"] {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+
+[data-syntax="code_span"],
+[data-syntax="fenced_code_block"] {
+  font-family: ui-monospace, monospace;
+  font-size: 0.9em;
+  background: var(--surface);
+  color: var(--code);
+  border-radius: 3px;
+}
+
+/* A box around the whole block; its hidden fence lines are the top and bottom spacing. */
+[data-syntax="fenced_code_block"] {
+  display: block;
+  margin: 0.6em 0;
+  padding: 0 16px;
+  border-radius: 6px;
+}
+
+[data-syntax="block_quote"] {
+  display: block;
+  margin: 0.6em 0;
+  padding-left: 1em;
+  border-left: 3px solid var(--border);
+  color: var(--muted);
+  font-style: italic;
+}
+
+[data-syntax="thematic_break"] {
+  display: block;
+  position: relative;
+  margin: 0.9em 0;
+  color: transparent;
+}
+
+/* Its rendered HTML is a block: an inline host would leave an empty line above it. */
+[data-syntax="html_block"][data-preview] {
+  display: block;
+}
+
+[data-syntax="thematic_break"]::after {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  left: 0;
+  border-top: 1px solid var(--border);
+  content: "";
+  pointer-events: none;
+}
+
+[data-active][data-syntax="thematic_break"] {
+  color: inherit;
+}
+
+[data-active][data-syntax="thematic_break"]::after {
+  visibility: hidden;
+}
+
+/* Setext underline ("===" / "---" line): only shown while the heading is being edited. */
+[data-syntax="setext_underline"] {
+  display: none;
+}
+
+[data-syntax="setext_heading"][data-active] > [data-syntax="setext_underline"] {
+  display: inline;
+  color: var(--marker);
+  font-weight: 400;
+}
+
+[data-syntax="list"] {
+  display: block;
+  counter-reset: markdown-list;
+}
+
+/* The text of an item starts at its padding, and so do its other lines and the lists in it. The
+   source indentation is hidden. */
+[data-syntax="list_item"] {
+  display: block;
+  padding-left: var(--list-indent);
+  counter-increment: markdown-list;
+}
+
+/* The bullet hangs in that padding. On the caret's line the source marker takes the same box:
+   nothing moves between editing and rendering. (No float: the arrow keys would stop in it.) */
+[data-syntax="list_item"]::before,
+[data-active][data-syntax^="list_marker_"] {
+  display: inline-block;
+  min-width: var(--list-indent);
+  margin-left: calc(-1 * var(--list-indent));
+  text-align: var(--list-marker-align);
+  white-space: pre;
+}
+
+/* "- - b": a list right behind a marker starts on the marker's line, like GitHub ("• ◦ b"). */
+[data-syntax^="list_marker_"] + [data-syntax="list"] {
+  display: inline-block;
+  width: 100%;
+  vertical-align: top;
+}
+
+:root #editor [data-syntax^="list_marker_"] + [data-syntax="list"] > [data-syntax="list_item"]:first-child {
+  margin-top: 0;
+}
+
+:root #editor [data-syntax^="list_marker_"] + [data-syntax="list"] [data-syntax="list_item"]:last-child {
+  margin-bottom: 0;
+}
+
+/* On the caret's line that list is part of the line (the arrow keys would stop at a box of its
+   own), at the same place: the item's padding covers both levels, so wrapped lines stay as well. */
+:root #editor [data-syntax="list_item"]:has(> [data-syntax^="list_marker_"][data-active] + [data-syntax="list"]) {
+  padding-left: calc(2 * var(--list-indent));
+}
+
+:root #editor [data-syntax^="list_marker_"][data-active]:has(+ [data-syntax="list"]) {
+  margin-left: calc(-2 * var(--list-indent));
+}
+
+:root #editor [data-syntax^="list_marker_"][data-active] + [data-syntax="list"],
+:root #editor [data-syntax^="list_marker_"][data-active] + [data-syntax="list"] > [data-syntax="list_item"][data-syntax]:first-child {
+  display: inline;
+  margin: 0;
+  padding: 0;
+}
+
+:root #editor [data-syntax^="list_marker_"][data-active] + [data-syntax="list"] > :first-child > [data-syntax^="list_marker_"] {
+  margin-left: 0;
+}
+
+:root #editor [data-syntax^="list_marker_"][data-active] + [data-syntax="list"] > [data-syntax="list_item"]:not(:first-child) {
+  margin-left: calc(-1 * var(--list-indent));
+}
+
+[data-syntax="list_gap"] {
+  font-size: 0;
+  line-height: 0;
+}
+
+[data-syntax="list_item"]::before {
+  content: "• ";
+  color: var(--muted);
+}
+
+/* Bullet per nesting level (• ◦ ▪); :where keeps the ordered-list rules below stronger. */
+:where([data-syntax="list"] [data-syntax="list"]) > [data-syntax="list_item"]::before {
+  content: "◦ ";
+}
+
+:where([data-syntax="list"] [data-syntax="list"] [data-syntax="list"]) > [data-syntax="list_item"]::before {
+  content: "▪ ";
+}
+
+[data-syntax="list_item"]:has(> [data-syntax="list_marker_dot"])::before {
+  content: counter(markdown-list) ". ";
+}
+
+[data-syntax="list_item"]:has(> [data-syntax="list_marker_parenthesis"])::before {
+  content: counter(markdown-list) ") ";
+}
+
+/* An item without a marker only holds the level of the items in it (listExits in markdown.ts). */
+[data-syntax="list_item"]:has(> [data-syntax^="list_marker_"][data-active])::before,
+[data-syntax="list_item"]:not(:has(> [data-syntax^="list_marker_"]))::before {
+  content: none;
+}
+
+/*
+ * Task lists: "[ ]" / "[x]" is drawn as a checkbox (clicking toggles it, editor.ts), no bullet.
+ * Its look comes from --task-box-* variables, so profiles (github.css, ...) and own styles can
+ * change it without repeating these rules.
+ */
+[data-syntax="list_item"]:has(> [data-syntax^="task_list_marker_"])::before {
+  content: none;
+}
+
+[data-syntax^="task_list_marker_"] {
+  font-size: 0;
+}
+
+[data-syntax^="task_list_marker_"]::before {
+  content: "";
+  display: inline-block;
+  box-sizing: border-box;
+  width: var(--task-box-size, 15px);
+  height: var(--task-box-size, 15px);
+  /* A negative left margin hangs the box into the bullet's place (like GitHub); together with the
+     box the margins take no space, the text starts like that of every item. */
+  margin: var(--task-box-margin, 0 5px 0 -20px);
+  border: var(--task-box-border-width, 1.5px) solid var(--task-box-border, var(--muted));
+  border-radius: var(--task-box-radius, 3px);
+  background: var(--task-box-background, transparent);
+  color: var(--task-box-check, var(--background));
+  vertical-align: var(--task-box-align, -2px);
+  overflow: hidden; /* same baseline with and without the check mark */
+  font: 700 calc(var(--task-box-size, 15px) * 0.75) / calc(var(--task-box-size, 15px) - 2 * var(--task-box-border-width, 1.5px)) system-ui, sans-serif;
+  text-align: center;
+  cursor: pointer;
+}
+
+[data-syntax="task_list_marker_checked"]::before {
+  content: "✓";
+  border-color: var(--task-box-checked-border, var(--accent));
+  background: var(--task-box-checked-background, var(--accent));
+}
+
+/* On the caret's line the source "[ ]" is shown instead, like the other markers. */
+[data-active][data-syntax^="task_list_marker_"] {
+  font-size: inherit;
+  color: var(--marker);
+}
+
+/* "- [ ] " hangs left of the text as well, the text stays where it is. */
+[data-active][data-syntax^="task_list_marker_"],
+[data-active][data-syntax^="list_marker_"]:has(+ [data-syntax^="task_list_marker_"]) {
+  --task-source: 1.4em;
+
+  display: inline-block;
+  min-width: 0;
+  width: var(--task-source);
+  text-align: right;
+  white-space: pre;
+}
+
+[data-active][data-syntax^="list_marker_"]:has(+ [data-syntax^="task_list_marker_"]) {
+  margin-left: calc(-2 * var(--task-source));
+}
+
+/* "- - [ ] " */
+:root #editor [data-syntax^="list_marker_"][data-active] + [data-syntax="list"] > :first-child > [data-syntax^="list_marker_"]:has(+ [data-syntax^="task_list_marker_"]) {
+  margin-left: calc(var(--list-indent) - 2 * var(--task-source));
+}
+
+[data-active][data-syntax^="task_list_marker_"]::before {
+  content: none;
+}
+
+/*
+ * Footnotes (editor/footnotes.ts): "[^label]" shows its number, superscript like a link; the
+ * definition "[^label]:" shows "1." and its text smaller. --footnote-* variables set the look;
+ * on the caret's line the source is shown.
+ */
+[data-syntax="footnote_label"] {
+  font-size: 0;
+}
+
+[data-syntax="footnote_reference"]::after {
+  content: attr(data-number);
+  font-size: var(--footnote-reference-size, 0.75em);
+  line-height: 0;
+  vertical-align: super;
+  color: var(--footnote-reference-color, var(--accent));
+}
+
+[data-syntax="footnote_definition"]::after {
+  content: attr(data-number) ".";
+  color: var(--footnote-definition-number-color, var(--muted));
+}
+
+[data-syntax="paragraph"]:has(> [data-syntax="inline"] > [data-syntax="footnote_definition"]) {
+  font-size: var(--footnote-text-size, 0.875em);
+  color: var(--footnote-text-color, var(--muted));
+}
+
+[data-syntax="footnote_reference"]:has(> [data-active]) > [data-syntax="footnote_label"],
+[data-syntax="footnote_definition"]:has(> [data-active]) > [data-syntax="footnote_label"] {
+  font-size: inherit;
+  color: var(--marker);
+}
+
+[data-syntax="footnote_reference"]:has(> [data-active])::after,
+[data-syntax="footnote_definition"]:has(> [data-active])::after {
+  content: none;
+}
+
+/* "[ref]: url" lines are not shown on GitHub; here they stay editable, but muted. */
+[data-syntax="link_reference_definition"] {
+  color: var(--marker);
+}
+
+[data-syntax="inline_link"] {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+[data-syntax="marker"],
+[data-syntax^="list_marker_"] {
+  font-size: 0;
+  opacity: 0;
+}
+
+/* Indentation of lines inside lists and quotes is not shown: the block's CSS indents them. On a
+   line of spaces below a list the caret shows it (ensureCaretPlaceholder in editor.ts). */
+[data-syntax="indent"] {
+  display: none;
+}
+
+[data-active][data-syntax="marker"],
+[data-active][data-syntax^="list_marker_"] {
+  font-size: inherit;
+  opacity: 1;
+  color: var(--marker);
+  font-weight: 400;
+  text-decoration: none;
+}
+/* ----- <details> / <summary>: a bracket ("[") that holds a title and collapsible content ----- */
+
+[data-syntax="details"] {
+  display: block;
+  position: relative;
+  margin: 0.4em 0 1em;
+  padding-left: 16px;
+}
+
+/* The bracket: left line with short ticks at the top and bottom. */
+[data-syntax="details"]::before {
+  position: absolute;
+  top: 0.3em;
+  bottom: 0.3em;
+  left: 0;
+  width: 9px;
+  border: 2px solid var(--border);
+  border-right: 0;
+  border-radius: 6px 0 0 6px;
+  content: "";
+  pointer-events: none;
+  transition: border-color 150ms ease;
+}
+
+[data-syntax="details"][data-open]::before,
+[data-syntax="details"]:hover::before {
+  border-color: var(--accent);
+  opacity: 0.55;
+}
+
+[data-syntax="details_summary"] {
+  display: block;
+  position: relative;
+  padding-left: 24px;
+  color: var(--heading);
+  font-weight: 600;
+}
+
+/* The chevron, drawn in the summary's left padding; pressing it toggles the block. */
+[data-syntax="details_summary"]::before {
+  position: absolute;
+  top: calc(0.5lh - 4px);
+  left: 4px;
+  width: 6px;
+  height: 6px;
+  border-right: 2px solid var(--muted);
+  border-bottom: 2px solid var(--muted);
+  content: "";
+  cursor: pointer;
+  transform: rotate(-45deg);
+  transition: transform 150ms ease, border-color 150ms ease;
+}
+
+[data-syntax="details_summary"]:hover::before {
+  border-color: var(--accent);
+}
+
+[data-syntax="details"][data-open] > [data-syntax="details_summary"]::before {
+  transform: rotate(45deg);
+}
+
+[data-syntax="details_label"]:empty::before {
+  content: "Details";
+}
+
+/* The HTML tags stay in the text but are hidden; <summary> shows while editing the title. */
+[data-syntax="details_marker"],
+[data-syntax="details_tag"] {
+  display: none;
+}
+
+[data-syntax="details_summary"][data-active] > [data-syntax="details_tag"] {
+  display: inline;
+  color: var(--marker);
+  font-family: ui-monospace, monospace;
+  font-size: 0.8em;
+  font-weight: 400;
+}
+
+[data-syntax="details_body"] {
+  display: none;
+  padding-top: 0.5em;
+  font-weight: 400;
+}
+
+[data-syntax="details"][data-open] > [data-syntax="details_body"],
+[data-syntax="details_body"][data-active] {
+  display: block;
+}
+
+/* Source mode (pen button, editor/details.ts): show this block's HTML tags as editable text. */
+[data-syntax="details"][data-source] > [data-syntax="details_summary"] > :is([data-syntax="details_marker"], [data-syntax="details_tag"]),
+[data-syntax="details"][data-source] > [data-syntax="details_marker"] {
+  display: inline;
+  color: var(--marker);
+  font-family: ui-monospace, monospace;
+  font-size: 0.85em;
+  font-weight: 400;
+}
+
+[data-syntax="details"][data-source] > [data-syntax="details_summary"] {
+  padding-left: 0;
+}
+
+[data-syntax="details"][data-source] > [data-syntax="details_summary"]::before {
+  display: none;
+}
+
+[data-syntax="details"][data-source] > [data-syntax="details_body"] {
+  display: block;
+}

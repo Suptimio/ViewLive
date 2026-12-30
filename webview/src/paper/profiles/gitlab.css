@@ -1,0 +1,268 @@
+/* GitLab-like profile: ViewLive's own CSS resembling how GitLab renders Markdown (not affiliated). */
+:root[data-profile="gitlab"] {
+  --profile-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+
+  --content-width: 1040px;
+  --content-padding-x: 32px;
+  --content-padding-top: 32px;
+  --content-padding-bottom: 64px;
+  --content-font-size: 16px;
+  --content-line-height: 1.6;
+
+  --paper-padding: 32px;
+  --paper-border: 0;
+  --paper-border-radius: 0;
+  --paper-shadow: none;
+  --editor-border: transparent;
+  --editor-radius: 0;
+  --editor-padding: 0;
+  --list-indent: 2em;
+  --list-marker-align: right;
+
+  --table-cell-padding: 8px 12px;
+  --table-cell-border-width: 1px;
+  --table-header-weight: 600;
+
+  /* Task checkbox like the browser's native <input type="checkbox"> that GitLab renders. */
+  --task-box-size: 13px;
+  --task-box-border-width: 1px;
+  --task-box-radius: 2px;
+  --task-box-margin: 0 7px 0 -20px;
+}
+
+/* No "page" around the document on the real site: fill the view with the paper color. */
+:root[data-profile="gitlab"] .paper[data-theme] {
+  --paper-shadow: 0 0 0 200vmax var(--background);
+}
+
+:root[data-profile="gitlab"] .paper[data-theme="light"] {
+  --background: #ffffff;
+  --foreground: #333238;
+  --heading: #333238;
+  --muted: #737278;
+  --surface: #f0f0f0;
+  --border: #dcdcde;
+  --accent: #1f75cb;
+  --code: #333238;
+  --marker: #737278;
+  --table-header-background: #f0f0f0;
+  --table-border-color: #dcdcde;
+  --task-box-border: #767676;
+  --task-box-background: #ffffff;
+  --task-box-checked-border: #0075ff;
+  --task-box-checked-background: #0075ff;
+  --task-box-check: #ffffff;
+}
+
+:root[data-profile="gitlab"] .paper[data-theme="dark"] {
+  --background: #1f1f23;
+  --foreground: #e3e3e3;
+  --heading: #ffffff;
+  --muted: #a4a3a8;
+  --surface: #2b2a2f;
+  --border: #525159;
+  --accent: #63a6e9;
+  --code: #e3e3e3;
+  --marker: #a4a3a8;
+  --table-header-background: #2b2a2f;
+  --table-border-color: #525159;
+  --task-box-border: #858585;
+  --task-box-background: #3b3b3b;
+  --task-box-checked-border: #99c8ff;
+  --task-box-checked-background: #99c8ff;
+  --task-box-check: #3b3b3b;
+}
+
+:root[data-profile="gitlab"] #editor [data-syntax="atx_heading"],
+:root[data-profile="gitlab"] #editor [data-syntax="setext_heading"] {
+  display: block;
+  margin: 24px 0 16px;
+  padding-bottom: 0.25em;
+  border-bottom: 1px solid var(--border);
+  color: var(--heading);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+:root[data-profile="gitlab"] #editor [data-syntax="atx_heading"][data-level="1"],
+:root[data-profile="gitlab"] #editor [data-syntax="setext_heading"][data-level="1"],
+:root[data-profile="gitlab"] #editor h1 {
+  margin-top: 0;
+  font-size: 2em;
+}
+
+:root[data-profile="gitlab"] #editor [data-syntax="atx_heading"][data-level="2"],
+:root[data-profile="gitlab"] #editor [data-syntax="setext_heading"][data-level="2"],
+:root[data-profile="gitlab"] #editor h2 {
+  font-size: 1.6em;
+}
+
+:root[data-profile="gitlab"] #editor [data-syntax="atx_heading"][data-level="3"],
+:root[data-profile="gitlab"] #editor h3 {
+  font-size: 1.3em;
+}
+
+:root[data-profile="gitlab"] #editor [data-syntax="atx_heading"][data-level="4"],
+:root[data-profile="gitlab"] #editor h4 {
+  font-size: 1.1em;
+}
+
+:root[data-profile="gitlab"] #editor [data-syntax="atx_heading"][data-level="5"],
+:root[data-profile="gitlab"] #editor h5 {
+  font-size: 1em;
+}
+
+:root[data-profile="gitlab"] #editor [data-syntax="atx_heading"][data-level="6"],
+:root[data-profile="gitlab"] #editor h6 {
+  font-size: 0.9em;
+  color: var(--muted);
+}
+
+:root[data-profile="gitlab"] #editor [data-syntax="paragraph"],
+:root[data-profile="gitlab"] #editor p {
+  display: block;
+  margin: 0 0 16px;
+}
+
+:root[data-profile="gitlab"] #editor [data-syntax="strong_emphasis"],
+:root[data-profile="gitlab"] #editor strong {
+  font-weight: 600;
+}
+
+:root[data-profile="gitlab"] #editor [data-syntax="emphasis"],
+:root[data-profile="gitlab"] #editor em {
+  font-style: italic;
+}
+
+:root[data-profile="gitlab"] #editor [data-syntax="strikethrough"],
+:root[data-profile="gitlab"] #editor del {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+:root[data-profile="gitlab"] #editor [data-syntax="inline_link"],
+:root[data-profile="gitlab"] #editor a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+:root[data-profile="gitlab"] #editor [data-syntax="block_quote"],
+:root[data-profile="gitlab"] #editor blockquote {
+  display: block;
+  margin: 0 0 16px;
+  padding: 0 1em;
+  border-left: 4px solid var(--border);
+  color: var(--muted);
+}
+
+:root[data-profile="gitlab"] #editor [data-syntax="block_quote"] > [data-syntax="paragraph"] {
+  display: inline;
+  margin: 0;
+}
+
+:root[data-profile="gitlab"] #editor [data-syntax="code_span"],
+:root[data-profile="gitlab"] #editor code {
+  padding: 0.2em 0.4em;
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--code);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.9em;
+}
+
+:root[data-profile="gitlab"] #editor [data-syntax="fenced_code_block"],
+:root[data-profile="gitlab"] #editor pre {
+  display: block;
+  margin: 0 0 16px;
+  padding: 16px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--foreground);
+  font: 0.9em/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+:root[data-profile="gitlab"] #editor [data-syntax="list"],
+:root[data-profile="gitlab"] #editor ul,
+:root[data-profile="gitlab"] #editor ol {
+  margin: 0 0 16px;
+}
+
+:root[data-profile="gitlab"] #editor :is(ul, ol) {
+  padding-left: 2em;
+}
+
+/* A nested list has no space below it, like on GitLab. */
+:root[data-profile="gitlab"] #editor [data-syntax="list"] [data-syntax="list"],
+:root[data-profile="gitlab"] #editor :is(ul, ol) :is(ul, ol) {
+  margin-bottom: 0;
+}
+
+:root[data-profile="gitlab"] #editor [data-syntax="list_item"],
+:root[data-profile="gitlab"] #editor li {
+  display: block;
+  margin: 0.3em 0;
+}
+
+:root[data-profile="gitlab"] #editor [data-syntax="list_item"] > [data-syntax="paragraph"] {
+  display: inline;
+  margin: 0;
+}
+
+:root[data-profile="gitlab"] #editor [data-syntax="list_item"]::before {
+  color: var(--muted);
+}
+
+:root[data-profile="gitlab"] #editor [data-syntax="thematic_break"],
+:root[data-profile="gitlab"] #editor hr {
+  display: block;
+  margin: 24px 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+}
+
+:root[data-profile="gitlab"] #editor [data-syntax="thematic_break"]::after {
+  display: none;
+}
+
+/* Shown as "---" the line keeps its border's space: nothing below moves. */
+:root[data-profile="gitlab"] #editor [data-active][data-syntax="thematic_break"] {
+  height: auto;
+  border-top-color: transparent;
+  background: none;
+  color: inherit;
+}
+
+:root[data-profile="gitlab"] #editor [data-preview="image"],
+:root[data-profile="gitlab"] #editor [data-preview="table"],
+:root[data-profile="gitlab"] #editor [data-syntax="html_block"] {
+  display: block;
+  margin: 0 0 16px;
+}
+
+:root[data-profile="gitlab"] #editor table {
+  border-spacing: 0;
+  border-collapse: collapse;
+}
+
+:root[data-profile="gitlab"] #editor th,
+:root[data-profile="gitlab"] #editor td {
+  padding: var(--table-cell-padding);
+  border: var(--table-cell-border-width) solid var(--table-border-color);
+}
+
+:root[data-profile="gitlab"] #editor th {
+  border-bottom-width: var(--table-divider-width, var(--table-cell-border-width));
+  font-weight: var(--table-header-weight);
+  background: var(--table-header-background);
+}
+
+:root[data-profile="gitlab"] #editor tr + tr > td {
+  border-top-width: var(--table-divider-width, var(--table-cell-border-width));
+}
+
+:root[data-profile="gitlab"] #editor tr:nth-child(2n + 3) > td {
+  background: var(--table-stripe-background, transparent);
+}

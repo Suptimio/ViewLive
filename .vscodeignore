@@ -1,0 +1,13 @@
+.vscode/**
+node_modules/**
+src/**
+webview/**
+.gitignore
+pnpm-lock.yaml
+pnpm-workspace.yaml
+esbuild.js
+eslint.config.mjs
+tsconfig.json
+vite.config.mjs
+images/editor.png
+**/*.map

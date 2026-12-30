@@ -1,0 +1,105 @@
+{
+  "name": "viewlive",
+  "displayName": "ViewLive",
+  "publisher": "suptimio",
+  "license": "Zlib",
+  "description": "Live Markdown render and editor for Visual Studio Code",
+  "version": "0.1.0",
+  "icon": "images/icon.png",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Suptimio/ViewLive.git"
+  },
+  "homepage": "https://github.com/Suptimio/ViewLive#readme",
+  "bugs": {
+    "url": "https://github.com/Suptimio/ViewLive/issues"
+  },
+  "keywords": [
+    "markdown",
+    "live preview",
+    "mermaid",
+    "katex",
+    "pdf"
+  ],
+  "engines": {
+    "vscode": "^1.145.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "onCustomEditor:viewlive.markdown"
+  ],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "customEditors": [
+      {
+        "viewType": "viewlive.markdown",
+        "displayName": "ViewLive Markdown",
+        "selector": [
+          {
+            "filenamePattern": "*.md"
+          },
+          {
+            "filenamePattern": "*.markdown"
+          }
+        ],
+        "priority": "default"
+      }
+    ],
+    "configuration": {
+      "title": "ViewLive",
+      "properties": {
+        "viewlive.customStylesheets": {
+          "type": "array",
+          "scope": "resource",
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "description": "Additional CSS files applied to Markdown in ViewLive. Paths are absolute or relative to the workspace."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build:webview": "vite build --config vite.config.mjs",
+    "vscode:prepublish": "pnpm run package",
+    "compile": "pnpm run build:webview && pnpm run check-types && pnpm run lint && node esbuild.js",
+    "package": "pnpm run build:webview && pnpm run check-types && pnpm run lint && node esbuild.js --production",
+    "check-types": "tsc --noEmit && tsc --project webview/tsconfig.json",
+    "lint": "eslint src"
+  },
+  "devDependencies": {
+    "@types/node": "24.x",
+    "@types/vscode": "^1.145.0",
+    "esbuild": "^0.28.1",
+    "eslint": "^10.5.0",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.61.1",
+    "vite": "^8.3.5"
+  },
+  "dependencies": {
+    "@codemirror/lang-sql": "^6.10.0",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/legacy-modes": "^6.5.5",
+    "@lezer/common": "^1.5.7",
+    "@lezer/cpp": "^1.1.6",
+    "@lezer/css": "^1.3.9",
+    "@lezer/go": "^1.0.1",
+    "@lezer/highlight": "^1.2.5",
+    "@lezer/html": "^1.3.13",
+    "@lezer/java": "^1.2.1",
+    "@lezer/javascript": "^1.5.7",
+    "@lezer/json": "^1.0.3",
+    "@lezer/python": "^1.1.20",
+    "@lezer/rust": "^1.0.3",
+    "@lezer/xml": "^1.0.6",
+    "@lezer/yaml": "^1.0.4",
+    "@puppeteer/browsers": "^3.3.1",
+    "crabmaid": "0.2.0",
+    "katex": "^0.19.1",
+    "puppeteer-core": "^26.0.0",
+    "web-tree-sitter": "0.27.1"
+  }
+}
