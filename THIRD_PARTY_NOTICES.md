@@ -123,9 +123,28 @@ webview bundle. Versions are from `pnpm-lock.yaml`.
 | `@lezer/yaml` | 1.0.4 | MIT | [lezer-parser/yaml](https://github.com/lezer-parser/yaml) |
 | `@marijn/find-cluster-break` | 1.0.4 | MIT | [marijnh/find-cluster-break](https://github.com/marijnh/find-cluster-break) |
 | `crabmaid` (incl. its fonts, see [crabmaid](#crabmaid)) | 0.2.0 | Zlib | [tsukinoko-kun/mermaid-rs](https://codeberg.org/tsukinoko-kun/mermaid-rs) |
-| `katex` (incl. its fonts) | 0.19.1 | MIT | [KaTeX/KaTeX](https://github.com/KaTeX/KaTeX) |
+| `katex` (code) | 0.19.1 | MIT | [KaTeX/KaTeX](https://github.com/KaTeX/KaTeX) |
 | `style-mod` | 4.1.5 | MIT | [marijnh/style-mod](https://github.com/marijnh/style-mod) |
 | `w3c-keyname` | 2.2.8 | MIT | [marijnh/w3c-keyname](https://github.com/marijnh/w3c-keyname) |
+
+### KaTeX fonts
+
+The font files shipped with KaTeX 0.19.1 declare the SIL Open Font License 1.1
+in their metadata. The [full license text](#fonts-in-crabmaid) appears below.
+
+- Copyright (c) 2009-2010, Design Science, Inc. (<https://www.mathjax.org>)
+- Copyright (c) 2014-2018 Khan Academy (<https://www.khanacademy.org>)
+
+Reserved Font Names: `KaTeX_AMS`, `KaTeX_Caligraphic`, `KaTeX_Fraktur`,
+`KaTeX_Main`, `KaTeX_Math`, `KaTeX_SansSerif`, `KaTeX_Script`, `KaTeX_Size1`,
+`KaTeX_Size2`, `KaTeX_Size3`, `KaTeX_Size4` and `KaTeX_Typewriter`.
+
+### Webview runtime helpers
+
+The webview includes runtime helpers from these build tools (MIT terms below):
+
+- Vite 8.3.7: Copyright (c) 2019-present, VoidZero Inc. and Vite contributors
+- Rolldown 1.2.18: Copyright (c) 2024-present VoidZero Inc. & Contributors
 
 ## Bundled production dependencies of the extension
 
@@ -156,6 +175,10 @@ Versions are from `pnpm-lock.yaml`.
 | `y18n` | 5.0.8 | ISC | [yargs/y18n](https://github.com/yargs/y18n) |
 | `yargs-parser` | 22.0.0 | ISC | [yargs/yargs-parser](https://github.com/yargs/yargs-parser) |
 
+The extension also includes code from `puppeteer-core` 26.0.0's `lib/third_party`
+directory: `mitt` (listed above), `parsel-js` and `urlpattern-polyfill` under MIT,
+and `rxjs` under Apache-2.0.
+
 ### MIT-licensed packages
 
 Copyright notices for the MIT-licensed packages above:
@@ -165,7 +188,9 @@ Copyright notices for the MIT-licensed packages above:
 - `escalade`: Copyright (c) Luke Edwards <luke.edwards05@gmail.com> (lukeed.com).
 - `mitt`: Copyright (c) 2021 Jason Miller.
 - `modern-tar`: Copyright (c) 2025 Ayuhito.
-- `katex`: Copyright (c) 2013-2020 Khan Academy and other contributors; its fonts: Copyright (c) 2018 Khan Academy.
+- `katex`: Copyright (c) 2013-2020 Khan Academy and other contributors.
+- `parsel-js`: Copyright (c) 2020 Lea Verou
+- `urlpattern-polyfill`: Copyright 2020 Intel Corporation
 - `ws`: Copyright (c) 2011 Einar Otto Stangvik <einaros@gmail.com>; Copyright (c) 2013 Arnout Kazemier and contributors; Copyright (c) 2016 Luigi Pinca and contributors.
 - `yargs`: Copyright 2010 James Halliday (mail@substack.net); Modified work Copyright 2014 Contributors (ben@npmjs.com).
 - `@codemirror/lang-sql`, `@codemirror/language`, `@codemirror/legacy-modes`, `@codemirror/state`, `@codemirror/streamparser`, `@codemirror/view`: Copyright (C) 2018-2021 by Marijn Haverbeke and others.
@@ -224,9 +249,9 @@ THIS SOFTWARE.
 - `puppeteer-core`, `@puppeteer/browsers`: Copyright 2017 Google Inc.
 - `chromium-bidi`: Copyright 2022 Google LLC.
 - `webdriver-bidi-protocol`: Copyright 2024 Google Inc.
+- `rxjs`: Copyright (c) 2015-2018 Google, Inc., Netflix, Inc., Microsoft Corp. and contributors
 
-These packages are licensed under the Apache License 2.0; none of them ships a
-NOTICE file. The license terms:
+These packages are licensed under the Apache License 2.0:
 
 Apache License
 Version 2.0, January 2004
